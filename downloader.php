@@ -1,7 +1,7 @@
 <?php
 /**
  * Remote URL to Host Downloader v2.0 (Bilingual: FA / EN)
- * انتقال مستقیم فایل از لینک به هاست با مدیریت فایل، هش SHA-256 و امنیت کامل
+ * انتقال مستقیم فایل از لینک به هاست با مدیریت فایل و محاسبه هش SHA-256
  *
  * @author  Ali Mansooryar (https://github.com/aliali0251)
  * @license MIT
@@ -146,7 +146,26 @@ $MESSAGES = [
 // =========================================================================
 // مدیریت زبان و نشست / Session & Language Handling
 // =========================================================================
+// Secure session defaults. HTTPS is detected without trusting forwarded headers.
+$cookieSecure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'secure' => $cookieSecure,
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
 session_start();
+
+if (empty($_SESSION['downloader_csrf'])) {
+    $_SESSION['downloader_csrf'] = bin2hex(random_bytes(32));
+}
+$csrfToken = $_SESSION['downloader_csrf'];
+
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: same-origin');
+header('X-Frame-Options: DENY');
+header('Cache-Control: no-store, private');
 
 if (isset($_GET['lang']) && in_array($_GET['lang'], ['fa', 'en'], true)) {
     $_SESSION['downloader_lang'] = $_GET['lang'];
@@ -180,7 +199,7 @@ function formatBytes(int|float $bytes, int $precision = 2): string
     return round($bytes, $precision) . ' ' . $units[$pow];
 }
 
-function isUrlSafe(string $url): bool
+function getSafeCurlResolveEntry(string $url): string|false
 {
     $parts = parse_url($url);
     if (!$parts || empty($parts['scheme']) || empty($parts['host'])) {
@@ -192,21 +211,58 @@ function isUrlSafe(string $url): bool
         return false;
     }
 
-    $host = $parts['host'];
-    $ip = gethostbyname($host);
+    $host = trim((string)$parts['host'], '[]');
+    $port = (int)($parts['port'] ?? ($scheme === 'https' ? 443 : 80));
+    if ($port < 1 || $port > 65535) {
+        return false;
+    }
 
-    if (filter_var($ip, FILTER_VALIDATE_IP)) {
-        $isPrivateOrReserved = !filter_var(
-            $ip,
-            FILTER_VALIDATE_IP,
-            FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
-        );
-        if ($isPrivateOrReserved) {
+    // IP literals are validated directly. Hostnames are resolved once and pinned
+    // in cURL so a second DNS lookup cannot silently change the destination.
+    if (filter_var($host, FILTER_VALIDATE_IP)) {
+        $addresses = [$host];
+    } else {
+        if ($host === '' || strcasecmp($host, 'localhost') === 0 || str_ends_with(strtolower($host), '.localhost')) {
+            return false;
+        }
+        $records = @dns_get_record($host, DNS_A | DNS_AAAA);
+        if (!$records) {
+            return false;
+        }
+        $addresses = [];
+        foreach ($records as $record) {
+            if (!empty($record['ip'])) $addresses[] = $record['ip'];
+            if (!empty($record['ipv6'])) $addresses[] = $record['ipv6'];
+        }
+        $addresses = array_values(array_unique($addresses));
+        if (!$addresses) return false;
+    }
+
+    // Reject the host if ANY returned address is private, reserved, or invalid.
+    foreach ($addresses as $ip) {
+        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
             return false;
         }
     }
 
-    return true;
+    // cURL CURLOPT_RESOLVE format supports IPv6 addresses in brackets.
+    $pinnedIp = $addresses[0];
+    if (str_contains($pinnedIp, ':')) $pinnedIp = '[' . $pinnedIp . ']';
+    return $host . ':' . $port . ':' . $pinnedIp;
+}
+
+function isUrlSafe(string $url): bool
+{
+    return getSafeCurlResolveEntry($url) !== false;
+}
+
+function verifyCsrfToken(): void
+{
+    $provided = (string)($_POST['csrf_token'] ?? '');
+    $expected = (string)($_SESSION['downloader_csrf'] ?? '');
+    if ($expected === '' || !hash_equals($expected, $provided)) {
+        sendJson(['success' => false, 'message' => 'Invalid request token. Refresh the page and try again.'], 419);
+    }
 }
 
 function sanitizeFilename(string $filename): string
@@ -299,8 +355,11 @@ $isAuthenticated = !$pinRequired || (!empty($_SESSION['downloader_auth']) && $_S
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'login') {
     $pin = (string)($_POST['pin'] ?? '');
+    verifyCsrfToken();
     if (hash_equals($CONFIG['access_pin'], $pin)) {
+        session_regenerate_id(true);
         $_SESSION['downloader_auth'] = true;
+        $_SESSION['downloader_csrf'] = bin2hex(random_bytes(32));
         sendJson(['success' => true]);
     }
     sendJson(['success' => false, 'message' => $t['login_error']], 401);
@@ -310,6 +369,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'login
 // حذف فایل از مدیریت فایل / Delete File Action
 // =========================================================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete') {
+    verifyCsrfToken();
     if (!$isAuthenticated) {
         sendJson(['success' => false, 'message' => $t['unauthorized']], 403);
     }
@@ -333,6 +393,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delet
 // پردازش درخواست دانلود فایل / File Transfer Handler
 // =========================================================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verifyCsrfToken();
     if (!$isAuthenticated) {
         sendJson(['success' => false, 'message' => $t['unauthorized']], 403);
     }
@@ -353,14 +414,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         sendJson(['success' => false, 'message' => $t['err_invalid_url']]);
     }
 
+    // Resolve once and pin the public destination for both requests.
+    $resolveEntry = getSafeCurlResolveEntry($url);
+    if ($resolveEntry === false) {
+        sendJson(['success' => false, 'message' => $t['err_invalid_url']], 400);
+    }
+
     // پیش‌بررسی هدرها (HEAD Request)
     $headCh = curl_init($url);
     $headOpts = [
         CURLOPT_NOBODY => true,
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HEADER => true,
-        CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_MAXREDIRS => 5,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_RESOLVE => [$resolveEntry],
+        CURLOPT_NOPROXY => '*',
         CURLOPT_CONNECTTIMEOUT => 15,
         CURLOPT_TIMEOUT => 20,
         CURLOPT_SSL_VERIFYPEER => true,
@@ -374,7 +442,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $headersRaw = curl_exec($headCh);
     $contentLength = (int)curl_getinfo($headCh, CURLINFO_CONTENT_LENGTH_DOWNLOAD);
     $effectiveUrl = (string)curl_getinfo($headCh, CURLINFO_EFFECTIVE_URL);
+    $headHttpCode = (int)curl_getinfo($headCh, CURLINFO_HTTP_CODE);
     curl_close($headCh);
+
+    // Redirects are deliberately not followed: each hop must be independently validated.
+    if ($headHttpCode >= 300 && $headHttpCode < 400) {
+        sendJson(['success' => false, 'message' => $t['err_download_failed'] . ' (redirects are not followed for security)'], 400);
+    }
 
     if ($CONFIG['max_size_mb'] > 0 && $contentLength > ($CONFIG['max_size_mb'] * 1024 * 1024)) {
         sendJson([
@@ -424,8 +498,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $ch = curl_init($url);
     $curlOpts = [
-        CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_MAXREDIRS => 5,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_RESOLVE => [$resolveEntry],
+        CURLOPT_NOPROXY => '*',
         CURLOPT_CONNECTTIMEOUT => 20,
         CURLOPT_TIMEOUT => 0,
         CURLOPT_SSL_VERIFYPEER => true,
@@ -1026,6 +1101,7 @@ $existingFiles = ($isAuthenticated && $CONFIG['enable_file_manager'])
             <div class="subtitle"><?= htmlspecialchars($t['login_subtitle'], ENT_QUOTES, 'UTF-8') ?></div>
 
             <form id="loginForm">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                 <div class="field-group">
                     <input type="password" id="pinInput" placeholder="<?= htmlspecialchars($t['pin_placeholder'], ENT_QUOTES, 'UTF-8') ?>" required>
                     <button type="submit" class="primary-btn" id="loginBtn"><?= htmlspecialchars($t['login_btn'], ENT_QUOTES, 'UTF-8') ?></button>
@@ -1038,6 +1114,7 @@ $existingFiles = ($isAuthenticated && $CONFIG['enable_file_manager'])
             <div class="subtitle"><?= htmlspecialchars($t['app_subtitle'], ENT_QUOTES, 'UTF-8') ?></div>
 
             <form id="downloadForm">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                 <div class="field-group">
                     <div class="url-wrapper">
                         <input
@@ -1150,6 +1227,7 @@ if (loginForm) {
         data.append('action', 'login');
         data.append('pin', pin);
         data.append('lang', LANG);
+        data.append('csrf_token', loginForm.querySelector('input[name=csrf_token]').value);
 
         try {
             const res = await fetch(window.location.href, { method: 'POST', body: data });
@@ -1293,6 +1371,7 @@ if (downloadForm) {
             const data = new FormData();
             data.append('action', 'delete');
             data.append('file', file);
+            data.append('csrf_token', downloadForm.querySelector('input[name=csrf_token]').value);
             data.append('lang', LANG);
 
             try {
