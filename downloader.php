@@ -1,6 +1,6 @@
 <?php
 /**
- * Remote URL to Host Downloader v2.0 (Bilingual: FA / EN)
+ * Remote URL to Host Downloader v1.1.0 (Bilingual: FA / EN)
  * انتقال مستقیم فایل از لینک به هاست با مدیریت فایل و محاسبه هش SHA-256
  *
  * @author  Ali Mansooryar (https://github.com/aliali0251)
@@ -17,13 +17,14 @@ $CONFIG = [
     'default_lang' => 'fa',
 
     // رمز عبور برای محافظت از صفحه (توصیه اکید: قبل از آپلود عمومی رمز قوی بگذارید)
-    'access_pin' => '',
+    'access_pin' => '', // REQUIRED: set a strong, unique PIN before use; empty PIN fails closed.
 
     // پوشه اصلی ذخیره‌سازی فایل‌ها / Root download directory
     'download_dir' => 'downloads',
 
     // حداکثر حجم مجاز برای هر فایل به مگابایت (0 = نامحدود) / Max size in MB
     'max_size_mb' => 2048,
+    'max_download_seconds' => 1800, // Maximum transfer duration in seconds
 
     // نمایش لیست فایل‌های دانلودشده و امکان حذف آن‌ها / Enable file manager list
     'enable_file_manager' => true,
@@ -147,7 +148,10 @@ $MESSAGES = [
 // مدیریت زبان و نشست / Session & Language Handling
 // =========================================================================
 // Secure session defaults. HTTPS is detected without trusting forwarded headers.
-$cookieSecure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+$cookieSecure = !empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off';
+ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
+ini_set('session.use_trans_sid', '0');
 session_set_cookie_params([
     'lifetime' => 0,
     'path' => '/',
@@ -166,6 +170,8 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header('X-Frame-Options: DENY');
 header('Cache-Control: no-store, private');
+header('X-Permitted-Cross-Domain-Policies: none');
+header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
 
 if (isset($_GET['lang']) && in_array($_GET['lang'], ['fa', 'en'], true)) {
     $_SESSION['downloader_lang'] = $_GET['lang'];
@@ -202,53 +208,52 @@ function formatBytes(int|float $bytes, int $precision = 2): string
 function getSafeCurlResolveEntry(string $url): string|false
 {
     $parts = parse_url($url);
-    if (!$parts || empty($parts['scheme']) || empty($parts['host'])) {
+    if (!$parts || empty($parts['scheme']) || empty($parts['host'])
+        || isset($parts['user']) || isset($parts['pass'])) {
         return false;
     }
 
-    $scheme = strtolower($parts['scheme']);
-    if (!in_array($scheme, ['http', 'https'], true)) {
-        return false;
-    }
+    $scheme = strtolower((string)$parts['scheme']);
+    if (!in_array($scheme, ['http', 'https'], true)) return false;
 
     $host = trim((string)$parts['host'], '[]');
     $port = (int)($parts['port'] ?? ($scheme === 'https' ? 443 : 80));
-    if ($port < 1 || $port > 65535) {
-        return false;
-    }
+    if (!in_array($port, [80, 443], true)) return false;
 
-    // IP literals are validated directly. Hostnames are resolved once and pinned
-    // in cURL so a second DNS lookup cannot silently change the destination.
+    // Public numeric IP literals are already pinned by the URL itself.
     if (filter_var($host, FILTER_VALIDATE_IP)) {
-        $addresses = [$host];
-    } else {
-        if ($host === '' || strcasecmp($host, 'localhost') === 0 || str_ends_with(strtolower($host), '.localhost')) {
-            return false;
-        }
-        $records = @dns_get_record($host, DNS_A | DNS_AAAA);
-        if (!$records) {
-            return false;
-        }
-        $addresses = [];
-        foreach ($records as $record) {
-            if (!empty($record['ip'])) $addresses[] = $record['ip'];
-            if (!empty($record['ipv6'])) $addresses[] = $record['ipv6'];
-        }
-        $addresses = array_values(array_unique($addresses));
-        if (!$addresses) return false;
+        return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)
+            ? ''
+            : false;
     }
 
-    // Reject the host if ANY returned address is private, reserved, or invalid.
+    // Require an ASCII DNS hostname; convert IDNs to punycode before use.
+    if ($host === '' || strlen($host) > 253
+        || !preg_match('/^(?=.{1,253}$)(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)(?:\.(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?))*\.?$/D', $host)
+        || strcasecmp($host, 'localhost') === 0
+        || str_ends_with(strtolower($host), '.localhost')) return false;
+
+    // Resolve A and AAAA once; reject mixed public/private answers and pin all.
+    $records = @dns_get_record($host, DNS_A | DNS_AAAA);
+    if (!$records) return false;
+
+    $addresses = [];
+    foreach ($records as $record) {
+        if (!empty($record['ip'])) $addresses[] = $record['ip'];
+        if (!empty($record['ipv6'])) $addresses[] = $record['ipv6'];
+    }
+    $addresses = array_values(array_unique($addresses));
+    if (!$addresses) return false;
+
     foreach ($addresses as $ip) {
-        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-            return false;
-        }
+        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return false;
     }
 
-    // cURL CURLOPT_RESOLVE format supports IPv6 addresses in brackets.
-    $pinnedIp = $addresses[0];
-    if (str_contains($pinnedIp, ':')) $pinnedIp = '[' . $pinnedIp . ']';
-    return $host . ':' . $port . ':' . $pinnedIp;
+    $pinned = [];
+    foreach ($addresses as $ip) {
+        $pinned[] = str_contains($ip, ':') ? '[' . $ip . ']' : $ip;
+    }
+    return $host . ':' . $port . ':' . implode(',', $pinned);
 }
 
 function isUrlSafe(string $url): bool
@@ -310,10 +315,9 @@ function ensureDownloadDirectory(string $baseDir, string $subDir = ''): string
 
 function getBaseUrl(): string
 {
-    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-    $scriptDir = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
-    return $scheme . '://' . $host . $scriptDir;
+    // Use a same-origin path; never trust the client-controlled HTTP_HOST header.
+    $scriptDir = str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/')));
+    return $scriptDir === '.' || $scriptDir === '/' ? '' : rtrim($scriptDir, '/');
 }
 
 function listDownloadedFiles(string $baseDir): array
@@ -356,7 +360,7 @@ $isAuthenticated = !$pinRequired || (!empty($_SESSION['downloader_auth']) && $_S
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'login') {
     $pin = (string)($_POST['pin'] ?? '');
     verifyCsrfToken();
-    if (hash_equals($CONFIG['access_pin'], $pin)) {
+    if ($CONFIG['access_pin'] !== '' && hash_equals($CONFIG['access_pin'], $pin)) {
         session_regenerate_id(true);
         $_SESSION['downloader_auth'] = true;
         $_SESSION['downloader_csrf'] = bin2hex(random_bytes(32));
@@ -398,7 +402,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         sendJson(['success' => false, 'message' => $t['unauthorized']], 403);
     }
 
-    @set_time_limit(0);
+    @set_time_limit((int)$CONFIG['max_download_seconds'] + 30);
     @ini_set('memory_limit', '256M');
 
     $url = trim((string)($_POST['url'] ?? ''));
@@ -407,8 +411,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $referer = trim((string)($_POST['referer'] ?? ''));
     $userAgent = trim((string)($_POST['user_agent'] ?? ''));
     if ($userAgent === '') {
-        $userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
+        $userAgent = 'Mozilla/5.0 (compatible; RemoteHostDownloader/1.1.0)';
     }
+    $userAgent = substr((string)preg_replace('/[\\x00-\\x1F\\x7F]/', '', $userAgent), 0, 256);
 
     if (!$url || !filter_var($url, FILTER_VALIDATE_URL) || !isUrlSafe($url)) {
         sendJson(['success' => false, 'message' => $t['err_invalid_url']]);
@@ -427,7 +432,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HEADER => true,
         CURLOPT_FOLLOWLOCATION => false,
-        CURLOPT_RESOLVE => [$resolveEntry],
+        CURLOPT_RESOLVE => $resolveEntry !== '' ? [$resolveEntry] : [],
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
         CURLOPT_NOPROXY => '*',
         CURLOPT_CONNECTTIMEOUT => 15,
         CURLOPT_TIMEOUT => 20,
@@ -479,15 +485,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $targetDir = ensureDownloadDirectory($CONFIG['download_dir'], $subDir);
     $savePath = $targetDir . DIRECTORY_SEPARATOR . $filename;
 
-    // جلوگیری از بازنویسی فایل هم‌نام
+    // Atomic creation: never overwrite an existing file.
     if (file_exists($savePath)) {
         $nameOnly = pathinfo($filename, PATHINFO_FILENAME);
         $extensionPart = $ext !== '' ? '.' . $ext : '';
-        $filename = $nameOnly . '_' . date('His') . $extensionPart;
+        $filename = $nameOnly . '_' . bin2hex(random_bytes(4)) . $extensionPart;
         $savePath = $targetDir . DIRECTORY_SEPARATOR . $filename;
     }
 
-    $fp = @fopen($savePath, 'wb');
+    $fp = @fopen($savePath, 'xb');
     if (!$fp) {
         sendJson(['success' => false, 'message' => $t['err_create_file']]);
     }
@@ -499,10 +505,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $ch = curl_init($url);
     $curlOpts = [
         CURLOPT_FOLLOWLOCATION => false,
-        CURLOPT_RESOLVE => [$resolveEntry],
+        CURLOPT_RESOLVE => $resolveEntry !== '' ? [$resolveEntry] : [],
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
         CURLOPT_NOPROXY => '*',
         CURLOPT_CONNECTTIMEOUT => 20,
-        CURLOPT_TIMEOUT => 0,
+        CURLOPT_TIMEOUT => (int)$CONFIG['max_download_seconds'],
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_USERAGENT => $userAgent,
         CURLOPT_WRITEFUNCTION => function ($ch, $data) use ($fp, &$downloadedBytes, $maxBytes, &$sizeExceeded) {
@@ -512,7 +519,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $sizeExceeded = true;
                 return 0;
             }
-            return fwrite($fp, $data);
+            $offset = 0;
+            while ($offset < $len) {
+                $written = fwrite($fp, substr($data, $offset));
+                if ($written === false || $written === 0) return 0;
+                $offset += $written;
+            }
+            return $len;
         },
     ];
     if ($referer !== '' && filter_var($referer, FILTER_VALIDATE_URL)) {
