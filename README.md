@@ -9,6 +9,20 @@
 
 [🇬🇧 English Documentation](#-english) | [🇮🇷 مستندات فارسی](#-فارسی)
 
+[![Latest Release](https://img.shields.io/github/v/release/aliali0251/remote-host-downloader?display_name=tag)](https://github.com/aliali0251/remote-host-downloader/releases)
+
+## 🔐 Security Update — 1.1.0
+
+Version **1.1.0** strengthens the downloader's browser-side security policy:
+
+- Adds a nonce-based **Content-Security-Policy (CSP)** for the application script.
+- Restricts script execution to same-origin resources and the per-response nonce; `unsafe-inline` is not enabled for scripts.
+- Adds **HTTP Strict-Transport-Security (HSTS)** with a one-year max-age on HTTPS responses.
+- Keeps HSTS scoped to this hostname; `includeSubDomains` and `preload` are intentionally omitted until every subdomain is confirmed HTTPS-ready.
+- Adds automated response-header regression tests and PHP 8.0–8.4 CI coverage.
+
+See [CHANGELOG.md](CHANGELOG.md) for release notes. These repository changes do not automatically update an already deployed copy on your hosting account; upload the reviewed `downloader.php` to deploy them.
+
 ---
 
 ## 🇬🇧 English
