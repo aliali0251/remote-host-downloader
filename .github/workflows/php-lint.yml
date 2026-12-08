@@ -30,3 +30,5 @@ jobs:
           tools: none
       - name: Lint downloader
         run: php -l downloader.php
+      - name: Test security response headers
+        run: bash tests/security_headers.sh
