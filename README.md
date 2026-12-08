@@ -1,81 +1,69 @@
-# ⚡ Remote URL to Host Downloader (`downloader.php`)
+# ⚡ Remote URL to Host Downloader
 
-**Direct Server-to-Server File Transfer Tool (Bilingual: English & Persian)**  
-**انتقال مستقیم فایل از لینک به هاست بدون نیاز به دانلود و آپلود مجدد**
+**Version 1.1.0 — a single-file PHP server-to-server downloader with a bilingual English/Persian interface.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![PHP Version](https://img.shields.io/badge/PHP-%3E%3D%208.0-777BB4.svg)](https://www.php.net/)
-[![Bilingual](https://img.shields.io/badge/UI-English%20%7C%20%D9%81%D8%A7%D8%B1%D8%B3%DB%8C-06b6d4.svg)](#)
+[![PHP](https://img.shields.io/badge/PHP-8.0%2B-777BB4.svg)](https://www.php.net/)
+[![Languages](https://img.shields.io/badge/UI-English%20%7C%20Persian-06b6d4.svg)](#)
 
-[🇬🇧 English Documentation](#-english) | [🇮🇷 مستندات فارسی](#-فارسی)
-
----
-
-## 🇬🇧 English
-
-A **lightweight, single-file, open-source PHP utility** built to eliminate the slow workflow of downloading large files to your local computer and re-uploading them to your web host. Paste any direct URL, and your server fetches the file directly (**Server-to-Server**), verifies its integrity with **SHA-256**, and provides a one-click copyable direct link.
-
-### ✨ Key Features
-* **Direct Server-to-Server Transfer:** Cuts bandwidth usage and transfer time in half.
-* **Modern Typography & Bilingual UI (`EN` / `FA`):** Powered by **Vazirmatn**, **Inter**, and **JetBrains Mono** with instant RTL/LTR layout switching.
-* **Built-in File Manager:** View existing files inside `downloads/`, copy their direct URLs, open them in a new tab, or delete them cleanly.
-* **Advanced Transfer Controls:** Optional custom filename, target subdirectory (e.g., `zips/`), custom `Referer`, and custom `User-Agent`.
-* **SHA-256 Checksum:** Automatically calculates and displays the SHA-256 hash after every download.
-* **Production-Ready Security:**
-  * Password/PIN authentication (`access_pin`) with automatic warning banner when left empty.
-  * Blocks dangerous executable file extensions (`.php`, `.phtml`, `.exe`, `.sh`, etc.).
-  * SSRF protection against localhost and private network IP ranges.
-  * Auto-generates `.htaccess` inside `downloads/` to disable script execution and directory indexing.
-
-### 🚀 Installation & Configuration
-1. Download `downloader.php` (or clone this repository).
-2. Edit the `$CONFIG` array at the top of `downloader.php`:
-   ```php
-   $CONFIG = [
-       'default_lang'        => 'en', // 'fa' or 'en'
-       'access_pin'          => 'YourStrongPassword123',
-       'download_dir'        => 'downloads',
-       'max_size_mb'         => 2048,
-       'enable_file_manager' => true,
-       'github_url'          => 'https://github.com/aliali0251/remote-host-downloader',
-   ];
-   ```
-3. Upload `downloader.php` to your server (requires PHP 8.0+ with `cURL` enabled).
-4. Open it in your browser, paste a link, and click **Transfer to Host**.
+[🇬🇧 English](#english) · [🇮🇷 فارسی](#فارسی)
 
 ---
 
-## 🇮🇷 فارسی
+## English
 
-یک اسکریپت **تک‌فایلی، سبک و متن‌باز (PHP)** برای حذف مرحله زمان‌بر «دانلود فایل روی سیستم شخصی و آپلود مجدد به هاست». کافی است لینک مستقیم فایل را وارد کنید تا سرور شما فایل را مستقیماً از مبدا دریافت کند (**Server-to-Server**)، هش **SHA-256** آن را محاسبه کند و لینک مستقیم آماده برای کپی به شما بدهد.
+Paste a direct file URL and let your hosting server fetch the file directly. This avoids downloading the file to your computer and uploading it again.
 
-### ✨ ویژگی‌های کلیدی
-* **انتقال مستقیم سرور به سرور:** صرفه‌جویی کامل در حجم اینترنت و نصف شدن زمان انتقال فایل.
-* **تایپوگرافی مدرن و رابط دوزبانه (`FA` / `EN`):** طراحی‌شده با فونت‌های **وزیرمتن (Vazirmatn)**، **Inter** و **JetBrains Mono** همراه با تغییر آنی چیدمان راست‌به‌چپ و چپ‌به‌راست.
-* **مدیریت فایل داخلی:** نمایش لیست فایل‌های دانلودشده، کپی لینک مستقیم، باز کردن در تب جدید و حذف فایل‌ها از روی هاست.
-* **تنظیمات پیشرفته دانلود:** امکان تعیین نام دلخواه، پوشه فرعی (مثلاً `zips`)، هدر `Referer` و `User-Agent` اختصاصی.
-* **محاسبه هش SHA-256:** نمایش کد هش فایل پس از اتمام دانلود برای اطمینان از سلامت فایل.
-* **امنیت استاندارد برای انتشار عمومی:**
-  * قفل رمز عبور (`access_pin`) همراه با بنر هشدار خودکار در صورت خالی بودن رمز.
-  * مسدودسازی پسوندهای اجرایی خطرناک (`.php`, `.exe`, `.sh`, ...).
-  * محافظت در برابر حملات `SSRF` و آی‌پی‌های داخلی شبکه.
-  * ساخت خودکار فایل `.htaccess` در پوشه دانلود برای غیرفعال کردن اجرای اسکریپت‌ها.
+### Features
+- **Server-to-server transfer:** The hosting server retrieves the remote file.
+- **Bilingual interface:** English and Persian with RTL/LTR layout support.
+- **File manager:** List, open, copy links to, and delete downloaded files.
+- **Transfer options:** Custom filename, subdirectory, Referer, and User-Agent.
+- **SHA-256 hash:** Calculates and displays the downloaded file's hash. It does not compare the hash against a trusted publisher checksum.
+- **Configurable limits:** Access PIN, maximum file size, and transfer timeout.
+- **Security controls:** CSRF tokens, strict session settings, session ID regeneration, session-based login throttling, public-IP destination validation, DNS pinning, HTTP(S)-only requests, standard web ports only, bounded transfer time, and no automatic redirect following.
 
-### 🚀 نصب و راه‌اندازی
+### Installation
+1. Download `downloader.php`.
+2. Edit `$CONFIG` and set `access_pin` to a unique password of at least 12 characters. The panel stays locked while this is unset or shorter than 12 characters.
+3. Upload the file to a PHP 8.0+ host with the cURL extension enabled.
+4. Open the script and enter a direct file URL. Only HTTP on port 80 and HTTPS on port 443 are accepted. Redirecting URLs are intentionally rejected; use the final URL.
+
+### Important security notes
+- The default `access_pin` is empty. The panel is locked until you set a unique PIN of at least 12 characters.
+- Files are stored in `downloads/`; generated direct links are public by design. Do not store private files there unless you add server-level access controls.
+- The generated `.htaccess` rules apply only on compatible Apache configurations. They are not a substitute for storing sensitive files outside the web root.
+- Redirects are not followed to reduce redirect-based SSRF risk. Only use this tool on hosting accounts you own or are authorized to administer.
+- Security controls reduce risk but are not a guarantee that a deployment is secure. Review your hosting configuration before public use.
+
+---
+
+## فارسی
+
+این ابزار یک اسکریپت PHP تک‌فایلی است. لینک مستقیم فایل را وارد می‌کنید تا سرور هاست آن را مستقیماً از مبدا دریافت کند؛ بنابراین لازم نیست فایل ابتدا روی رایانه شما دانلود و سپس دوباره آپلود شود.
+
+### امکانات
+- نسخه ۱.۱.۰؛ انتقال مستقیم فایل از سرور مبدا به هاست
+- رابط دوزبانه فارسی و انگلیسی با پشتیبانی RTL/LTR
+- مدیریت فایل‌ها: مشاهده، باز کردن، کپی لینک و حذف
+- تعیین نام فایل، پوشه فرعی، Referer و User-Agent
+- محاسبه و نمایش هش SHA-256 فایل (بدون مقایسه با هش مرجع ناشر)
+- تعیین رمز ورود (حداقل ۱۲ کاراکتر)، سقف حجم و زمان مجاز دانلود
+- کنترل‌های امنیتی شامل CSRF، تنظیمات سخت‌گیرانه نشست، محدودسازی تلاش ورود در هر نشست، بررسی IP عمومی، تثبیت DNS، محدودیت HTTP/HTTPS و پورت‌های استاندارد، زمان محدود دانلود و دنبال نکردن Redirect
+
+### نصب
 1. فایل `downloader.php` را دریافت کنید.
-2. در ابتدای فایل، آرایه تنظیمات `$CONFIG` را مطابق نیاز خود ویرایش کنید:
-   ```php
-   $CONFIG = [
-       'default_lang'        => 'fa', // 'fa' یا 'en'
-       'access_pin'          => 'YourStrongPassword123',
-       'download_dir'        => 'downloads',
-       'max_size_mb'         => 2048,
-       'enable_file_manager' => true,
-       'github_url'          => 'https://github.com/aliali0251/remote-host-downloader',
-   ];
-   ```
-3. فایل `downloader.php` را در هاست خود آپلود کنید (نیازمند PHP 8.0 به بالا و فعال بودن افزونه `cURL`).
-4. آدرس فایل را در مرورگر باز کنید، لینک را پیست کنید و روی **«انتقال به هاست»** بزنید.
+2. آرایه `$CONFIG` را در ابتدای فایل ویرایش و برای `access_pin` یک رمز اختصاصی با حداقل ۱۲ کاراکتر تعیین کنید. تا آن زمان پنل قفل می‌ماند.
+3. فایل را روی هاستی با PHP نسخه 8 یا بالاتر و افزونه cURL آپلود کنید.
+4. فقط HTTP روی پورت ۸۰ و HTTPS روی پورت ۴۴۳ پذیرفته می‌شود. لینک‌های دارای Redirect عمداً پذیرفته نمی‌شوند؛ URL نهایی فایل را وارد کنید.
 
-## 📄 License / لایسنس
-This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+### نکات امنیتی مهم
+- مقدار پیش‌فرض `access_pin` خالی است؛ تا وقتی رمز اختصاصی حداقل ۱۲ کاراکتری تنظیم نشود، پنل قفل خواهد ماند.
+- فایل‌ها در پوشه `downloads/` ذخیره می‌شوند و لینک مستقیم آن‌ها عمومی است. برای فایل خصوصی، باید محدودیت دسترسی در سطح وب‌سرور اضافه کنید.
+- قوانین `.htaccess` فقط در پیکربندی‌های سازگار Apache اعمال می‌شوند و جایگزین ذخیره فایل حساس خارج از web root نیستند.
+- برای کاهش خطر SSRF از طریق Redirect، تغییرمسیرها دنبال نمی‌شوند. فقط روی هاستی استفاده کنید که مالک آن هستید یا مجوز مدیریت آن را دارید.
+- این کنترل‌ها ریسک را کاهش می‌دهند، اما تضمین امنیت کامل نیستند؛ پیش از انتشار عمومی، تنظیمات هاست را بررسی کنید.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
