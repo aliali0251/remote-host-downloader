@@ -2,14 +2,16 @@
 
 ## Deployment requirements
 
-- Set a long, unique `access_pin` before exposing the script to the internet. The default is empty.
+- Set a unique `access_pin` of at least 12 characters. The default is empty and the panel remains locked until a valid PIN is configured.
 - Keep downloaded files in a location that matches your privacy requirements. The default `downloads/` directory is web-accessible and generated direct links are public.
+- Transfers are limited to HTTP port 80 and HTTPS port 443, and each transfer has a configurable timeout.
+- Login throttling is session-based and is only a defense-in-depth measure, not a substitute for a web application firewall or server-level rate limiting.
 - Do not rely on `.htaccess` unless the host uses Apache and permits overrides.
 - Use the script only on hosting accounts you own or are authorized to administer.
 
 ## Network request behavior
 
-The downloader should reject localhost, private, and reserved destinations, pin the resolved public address for the outbound request, and avoid automatically following redirects. Redirects should be treated as unsupported; provide the final direct file URL instead.
+The downloader rejects localhost, private, and reserved destinations, pins validated DNS answers for the outbound request, restricts requests to HTTP/HTTPS on their standard ports, and does not automatically follow redirects. Numeric public IP URLs are validated directly and do not require DNS pinning. Redirects should be treated as unsupported; provide the final direct file URL instead.
 
 ## Reporting a vulnerability
 
