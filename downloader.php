@@ -1119,8 +1119,8 @@ $existingFiles = ($isAuthenticated && $CONFIG['enable_file_manager'])
 </a>
 
 <div class="container">
-    <?php if (!$pinRequired): ?>
-        <div class="security-banner"><?= $t['security_warn'] ?></div>
+    <?php if (!$pinConfigured): ?>
+        <div class="security-banner"><?= $t['security_warn'] ?> The PIN must contain at least 12 characters; the panel remains locked until configured.</div>
     <?php endif; ?>
 
     <div class="card">
