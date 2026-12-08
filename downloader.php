@@ -38,7 +38,10 @@ $CONFIG = [
         'exe', 'sh', 'bash', 'bat', 'cmd', 'com', 'scr', 'vbs', 'js',
         'cgi', 'pl', 'py', 'rb', 'jsp', 'asp', 'aspx', 'htaccess', 'htpasswd'
     ],
-];
+ ];
+
+// Clamp the transfer timeout to a safe operational range.
+$CONFIG['max_download_seconds'] = max(30, min(7200, (int)$CONFIG['max_download_seconds']));
 
 // =========================================================================
 // دیکشنری دوزبانه / Bilingual Dictionary (FA & EN)
@@ -54,7 +57,7 @@ $MESSAGES = [
         'login_error' => 'رمز عبور وارد شده اشتباه است.',
         'conn_error' => 'خطا در ارتباط با سرور یا اتمام زمان مجاز اجرا.',
         'unauthorized' => 'دسترسی غیرمجاز. ابتدا وارد پنل شوید.',
-        'security_warn' => '⚠️ هشدار امنیتی: متغیر <code>access_pin</code> در فایل <code>downloader.php</code> خالی است. برای جلوگیری از سوءاستفاده عمومی، حتماً رمز عبور تنظیم کنید.',
+        'security_warn' => '⚠️ پنل قفل است: در فایل <code>downloader.php</code> یک رمز اختصاصی حداقل ۱۲ کاراکتری برای <code>access_pin</code> تنظیم کنید.',
         'app_title' => 'انتقال مستقیم به هاست',
         'app_subtitle' => 'لینک را وارد کنید تا بدون دانلود و آپلود مجدد، مستقیم روی سرور ذخیره شود',
         'url_placeholder' => 'https://example.com/archive.zip',
@@ -103,7 +106,7 @@ $MESSAGES = [
         'login_error' => 'Incorrect password.',
         'conn_error' => 'Server connection error or execution timeout.',
         'unauthorized' => 'Unauthorized access. Please log in first.',
-        'security_warn' => '⚠️ Security Notice: <code>access_pin</code> is currently empty in <code>downloader.php</code>. Set a strong password before hosting publicly.',
+        'security_warn' => '⚠️ Panel locked: set a unique access PIN of at least 12 characters in <code>downloader.php</code>.',
         'app_title' => 'Direct Transfer to Host',
         'app_subtitle' => 'Paste a direct link to fetch the file straight onto your server without re-uploading',
         'url_placeholder' => 'https://example.com/archive.zip',
@@ -290,7 +293,7 @@ function ensureDownloadDirectory(string $baseDir, string $subDir = ''): string
 {
     $fullPath = __DIR__ . DIRECTORY_SEPARATOR . $baseDir;
     if (!is_dir($fullPath)) {
-        mkdir($fullPath, 0755, true);
+        @mkdir($fullPath, 0755, true);
     }
 
     // ایجاد .htaccess برای جلوگیری از اجرای اسکریپت‌ها و نمایش لیست دایرکتوری
@@ -306,7 +309,7 @@ function ensureDownloadDirectory(string $baseDir, string $subDir = ''): string
     if ($subDir !== '') {
         $fullPath .= DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $subDir);
         if (!is_dir($fullPath)) {
-            mkdir($fullPath, 0755, true);
+            @mkdir($fullPath, 0755, true);
         }
     }
 
@@ -333,7 +336,7 @@ function listDownloadedFiles(string $baseDir): array
     );
 
     foreach ($iterator as $file) {
-        if (!$file->isFile() || $file->getFilename() === '.htaccess') {
+        if (!$file->isFile() || $file->isLink() || $file->getFilename() === '.htaccess') {
             continue;
         }
         $relPath = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
@@ -425,6 +428,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $customName = trim((string)($_POST['custom_name'] ?? ''));
     $subDir = sanitizeSubDir((string)($_POST['sub_dir'] ?? ''));
     $referer = trim((string)($_POST['referer'] ?? ''));
+    $refererParts = $referer !== '' ? parse_url($referer) : false;
+    $refererIsSafe = is_array($refererParts)
+        && isset($refererParts['scheme'], $refererParts['host'])
+        && in_array(strtolower((string)$refererParts['scheme']), ['http', 'https'], true)
+        && !isset($refererParts['user']) && !isset($refererParts['pass'])
+        && !preg_match('/[\\r\\n\\x00]/', $referer);
     $userAgent = trim((string)($_POST['user_agent'] ?? ''));
     if ($userAgent === '') {
         $userAgent = 'Mozilla/5.0 (compatible; RemoteHostDownloader/1.1.0)';
@@ -456,7 +465,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_USERAGENT => $userAgent,
     ];
-    if ($referer !== '' && filter_var($referer, FILTER_VALIDATE_URL)) {
+    if ($refererIsSafe) {
         $headOpts[CURLOPT_REFERER] = $referer;
     }
     curl_setopt_array($headCh, $headOpts);
@@ -499,7 +508,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $targetDir = ensureDownloadDirectory($CONFIG['download_dir'], $subDir);
-    $savePath = $targetDir . DIRECTORY_SEPARATOR . $filename;
+    $downloadRoot = realpath(__DIR__ . DIRECTORY_SEPARATOR . $CONFIG['download_dir']);
+    $targetRealDir = realpath($targetDir);
+    if (!$downloadRoot || !$targetRealDir || is_link(__DIR__ . DIRECTORY_SEPARATOR . $CONFIG['download_dir'])
+        || ($targetRealDir !== $downloadRoot && !str_starts_with($targetRealDir, $downloadRoot . DIRECTORY_SEPARATOR))
+        || !is_writable($targetRealDir)) {
+        sendJson(['success' => false, 'message' => $t['err_create_file']], 500);
+    }
+    $savePath = $targetRealDir . DIRECTORY_SEPARATOR . $filename;
 
     // Atomic creation: never overwrite an existing file.
     if (file_exists($savePath)) {
@@ -544,7 +560,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             return $len;
         },
     ];
-    if ($referer !== '' && filter_var($referer, FILTER_VALIDATE_URL)) {
+    if ($refererIsSafe) {
         $curlOpts[CURLOPT_REFERER] = $referer;
     }
     curl_setopt_array($ch, $curlOpts);
