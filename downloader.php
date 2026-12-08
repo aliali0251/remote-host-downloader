@@ -1,8 +1,9 @@
 <?php
 /**
- * Remote URL to Host Downloader (Bilingual: FA / EN)
- * انتقال مستقیم فایل از لینک به هاست بدون نیاز به دانلود و آپلود مجدد
+ * Remote URL to Host Downloader v2.0 (Bilingual: FA / EN)
+ * انتقال مستقیم فایل از لینک به هاست با مدیریت فایل، هش SHA-256 و امنیت کامل
  *
+ * @author  Ali Mansooryar (https://github.com/aliali0251)
  * @license MIT
  */
 
@@ -15,16 +16,22 @@ $CONFIG = [
     // زبان پیش‌فرض صفحه: 'fa' برای فارسی یا 'en' برای انگلیسی
     'default_lang' => 'fa',
 
-    // رمز عبور برای محافظت از صفحه (اگر خالی '' باشد بدون رمز باز می‌شود - حتماً رمز بگذارید)
+    // رمز عبور برای محافظت از صفحه (توصیه اکید: قبل از آپلود عمومی رمز قوی بگذارید)
     'access_pin' => '',
 
-    // نام پوشه ذخیره‌سازی فایل‌ها / Folder name for downloaded files
+    // پوشه اصلی ذخیره‌سازی فایل‌ها / Root download directory
     'download_dir' => 'downloads',
 
-    // حداکثر حجم مجاز برای هر فایل به مگابایت (0 برای نامحدود) / Max file size in MB (0 = unlimited)
+    // حداکثر حجم مجاز برای هر فایل به مگابایت (0 = نامحدود) / Max size in MB
     'max_size_mb' => 2048,
 
-    // پسوندهای خطرناک و اجرایی که دانلود آن‌ها مسدود است / Blocked executable extensions
+    // نمایش لیست فایل‌های دانلودشده و امکان حذف آن‌ها / Enable file manager list
+    'enable_file_manager' => true,
+
+    // لینک گیت‌هاب سازنده برای آیکون گوشه بالا-راست / GitHub profile link
+    'github_url' => 'https://github.com/aliali0251/remote-host-downloader',
+
+    // پسوندهای خطرناک و اجرایی که دانلود آن‌ها مسدود است / Blocked dangerous extensions
     'blocked_extensions' => [
         'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar',
         'exe', 'sh', 'bash', 'bat', 'cmd', 'com', 'scr', 'vbs', 'js',
@@ -38,69 +45,101 @@ $CONFIG = [
 $MESSAGES = [
     'fa' => [
         'dir' => 'rtl',
-        'page_title' => 'دانلودر مستقیم به هاست',
-        'login_title' => 'ورود به دانلودر',
-        'login_subtitle' => 'برای استفاده از دانلودر سرور، رمز عبور را وارد کنید',
+        'page_title' => 'دانلودر مستقیم سرور به سرور | Remote Host Downloader',
+        'login_title' => 'ورود به پنل انتقال',
+        'login_subtitle' => 'برای دسترسی به ابزار دانلود مستقیم روی هاست، رمز عبور را وارد کنید',
         'pin_placeholder' => 'رمز عبور...',
-        'login_btn' => 'ورود',
-        'login_error' => 'رمز عبور اشتباه است.',
-        'conn_error' => 'خطا در ارتباط با سرور یا اتمام زمان اجرا.',
-        'unauthorized' => 'دسترسی غیرمجاز. ابتدا وارد شوید.',
+        'login_btn' => 'ورود امن',
+        'login_error' => 'رمز عبور وارد شده اشتباه است.',
+        'conn_error' => 'خطا در ارتباط با سرور یا اتمام زمان مجاز اجرا.',
+        'unauthorized' => 'دسترسی غیرمجاز. ابتدا وارد پنل شوید.',
+        'security_warn' => '⚠️ هشدار امنیتی: متغیر <code>access_pin</code> در فایل <code>downloader.php</code> خالی است. برای جلوگیری از سوءاستفاده عمومی، حتماً رمز عبور تنظیم کنید.',
         'app_title' => 'انتقال مستقیم به هاست',
-        'app_subtitle' => 'لینک را وارد کنید تا بدون نیاز به دانلود و آپلود مجدد، مستقیم روی هاست ذخیره شود',
+        'app_subtitle' => 'لینک را وارد کنید تا بدون دانلود و آپلود مجدد، مستقیم روی سرور ذخیره شود',
         'url_placeholder' => 'https://example.com/archive.zip',
-        'custom_name_placeholder' => 'نام دلخواه فایل (اختیاری - مثال: backup.zip)',
+        'paste_btn' => 'چسباندن',
+        'clear_btn' => 'پاک کردن',
+        'advanced_toggle' => 'تنظیمات پیشرفته (نام دلخواه، پوشه فرعی، Referer)',
+        'custom_name_placeholder' => 'نام دلخواه فایل (مثال: backup.zip)',
+        'sub_dir_placeholder' => 'پوشه فرعی دلخواه (مثال: zips یا videos)',
+        'referer_placeholder' => 'هدر Referer اختیاری (مثال: https://site.com)',
+        'ua_placeholder' => 'User-Agent اختیاری (پیش‌فرض مرورگر مدرن)',
         'submit_btn' => 'انتقال به هاست',
         'submitting_btn' => 'در حال انتقال...',
-        'transferring_title' => 'در حال انتقال مستقیم روی هاست...',
-        'transferring_wait' => 'لطفاً تا پایان انتقال فایل صبر کنید...',
-        'completed_title' => 'انتقال تکمیل شد ✓',
-        'error_title' => 'خطا در انتقال',
+        'transferring_title' => 'در حال انتقال مستقیم سرور به سرور...',
+        'transferring_wait' => 'لطفاً تا پایان ذخیره فایل روی هاست صبر کنید...',
+        'completed_title' => 'انتقال با موفقیت انجام شد ✓',
+        'error_title' => 'خطا در انتقال فایل',
         'copy_btn' => 'کپی لینک',
         'copied_btn' => 'کپی شد ✓',
-        'footer_note' => 'فایل‌ها در پوشه <strong>%s/</strong> ذخیره می‌شوند.',
-        'err_invalid_url' => 'لینک وارد شده معتبر یا مجاز نیست.',
-        'err_max_size' => 'حجم فایل (%s) بیشتر از سقف مجاز (%s MB) است.',
-        'err_blocked_ext' => 'دانلود فایل با پسوند .%s به دلایل امنیتی مجاز نیست.',
-        'err_create_file' => 'امکان ایجاد فایل در پوشه دانلود وجود ندارد. دسترسی پوشه را بررسی کنید.',
-        'err_size_exceeded' => 'حجم فایل حین دانلود از سقف مجاز فراتر رفت و متوقف شد.',
-        'err_download_failed' => 'دانلود ناموفق بود.',
+        'open_btn' => 'باز کردن',
+        'sha256_label' => 'هش SHA-256:',
+        'files_title' => 'فایل‌های موجود در پوشه دانلود',
+        'no_files' => 'هنوز فایلی در پوشه دانلود وجود ندارد.',
+        'delete_btn' => 'حذف',
+        'deleted_msg' => 'فایل با موفقیت حذف شد.',
+        'delete_err' => 'امکان حذف فایل وجود ندارد.',
+        'footer_note' => 'مسیر ذخیره‌سازی: <strong>%s/</strong> • حداکثر حجم مجاز: <strong>%s</strong>',
+        'unlimited' => 'نامحدود',
+        'err_invalid_url' => 'لینک وارد شده معتبر یا مجاز نیست (آی‌پی‌های لوکال مسدود هستند).',
+        'err_max_size' => 'حجم فایل (%s) از سقف مجاز (%s MB) بیشتر است.',
+        'err_blocked_ext' => 'ذخیره فایل با پسوند .%s به دلایل امنیتی مسدود است.',
+        'err_create_file' => 'امکان ایجاد فایل در پوشه دانلود وجود ندارد. سطح دسترسی (755) را بررسی کنید.',
+        'err_size_exceeded' => 'حجم فایل حین دانلود از سقف مجاز فراتر رفت و عملیات متوقف شد.',
+        'err_download_failed' => 'دریافت فایل از سرور مبدا ناموفق بود.',
         'status_code' => 'کد وضعیت',
-        'success_saved' => 'فایل «%s» (%s) آماده استفاده است.',
+        'success_saved' => 'فایل «%s» با حجم %s روی هاست ذخیره شد.',
         'lang_switch' => 'English',
+        'github_label' => 'گیت‌هاب',
     ],
     'en' => [
         'dir' => 'ltr',
         'page_title' => 'Remote URL to Host Downloader',
-        'login_title' => 'Downloader Login',
-        'login_subtitle' => 'Enter your access password to use the server downloader',
+        'login_title' => 'Panel Authentication',
+        'login_subtitle' => 'Enter your access password to use the server-to-server downloader',
         'pin_placeholder' => 'Password...',
-        'login_btn' => 'Login',
+        'login_btn' => 'Unlock',
         'login_error' => 'Incorrect password.',
         'conn_error' => 'Server connection error or execution timeout.',
         'unauthorized' => 'Unauthorized access. Please log in first.',
+        'security_warn' => '⚠️ Security Notice: <code>access_pin</code> is currently empty in <code>downloader.php</code>. Set a strong password before hosting publicly.',
         'app_title' => 'Direct Transfer to Host',
-        'app_subtitle' => 'Paste a direct URL to fetch the file straight onto your server without re-uploading',
+        'app_subtitle' => 'Paste a direct link to fetch the file straight onto your server without re-uploading',
         'url_placeholder' => 'https://example.com/archive.zip',
-        'custom_name_placeholder' => 'Custom filename (optional - e.g. backup.zip)',
+        'paste_btn' => 'Paste',
+        'clear_btn' => 'Clear',
+        'advanced_toggle' => 'Advanced Options (Custom Name, Subfolder, Referer)',
+        'custom_name_placeholder' => 'Custom filename (e.g. backup.zip)',
+        'sub_dir_placeholder' => 'Subdirectory (e.g. zips or media)',
+        'referer_placeholder' => 'Optional Referer header (e.g. https://site.com)',
+        'ua_placeholder' => 'Optional User-Agent (defaults to modern browser)',
         'submit_btn' => 'Transfer to Host',
         'submitting_btn' => 'Transferring...',
         'transferring_title' => 'Transferring Server-to-Server...',
-        'transferring_wait' => 'Please wait until the transfer completes...',
+        'transferring_wait' => 'Please wait while the server fetches and saves the file...',
         'completed_title' => 'Transfer Completed ✓',
         'error_title' => 'Transfer Failed',
         'copy_btn' => 'Copy Link',
         'copied_btn' => 'Copied ✓',
-        'footer_note' => 'Files are saved inside the <strong>%s/</strong> directory.',
-        'err_invalid_url' => 'The provided URL is invalid or not allowed.',
-        'err_max_size' => 'File size (%s) exceeds the maximum allowed limit (%s MB).',
-        'err_blocked_ext' => 'Downloading .%s files is blocked for security reasons.',
-        'err_create_file' => 'Unable to create file in the download directory. Check folder permissions.',
+        'open_btn' => 'Open',
+        'sha256_label' => 'SHA-256:',
+        'files_title' => 'Files in Download Directory',
+        'no_files' => 'No files found in the download directory yet.',
+        'delete_btn' => 'Delete',
+        'deleted_msg' => 'File deleted successfully.',
+        'delete_err' => 'Unable to delete the requested file.',
+        'footer_note' => 'Storage path: <strong>%s/</strong> • Max allowed size: <strong>%s</strong>',
+        'unlimited' => 'Unlimited',
+        'err_invalid_url' => 'The URL is invalid or blocked (local/private networks are restricted).',
+        'err_max_size' => 'File size (%s) exceeds the maximum limit (%s MB).',
+        'err_blocked_ext' => 'Saving .%s files is blocked for security reasons.',
+        'err_create_file' => 'Cannot write file to download folder. Check directory permissions (755).',
         'err_size_exceeded' => 'Download aborted because file size exceeded the allowed limit.',
-        'err_download_failed' => 'Download failed.',
+        'err_download_failed' => 'Failed to fetch file from remote server.',
         'status_code' => 'HTTP Status',
-        'success_saved' => 'File "%s" (%s) is ready to use.',
+        'success_saved' => 'File "%s" (%s) has been saved to your host.',
         'lang_switch' => 'فارسی',
+        'github_label' => 'GitHub',
     ],
 ];
 
@@ -178,14 +217,22 @@ function sanitizeFilename(string $filename): string
     return $filename !== '' ? $filename : 'file_' . date('Ymd_His');
 }
 
-function ensureDownloadDirectory(string $dirName): string
+function sanitizeSubDir(string $subDir): string
 {
-    $fullPath = __DIR__ . DIRECTORY_SEPARATOR . $dirName;
+    $subDir = trim(str_replace(['\\', '..'], ['/', ''], $subDir), '/');
+    $parts = array_filter(explode('/', $subDir), static fn($p) => $p !== '' && $p !== '.');
+    $cleanParts = array_map(static fn($p) => preg_replace('/[^a-zA-Z0-9_-]/', '_', $p), $parts);
+    return implode('/', $cleanParts);
+}
+
+function ensureDownloadDirectory(string $baseDir, string $subDir = ''): string
+{
+    $fullPath = __DIR__ . DIRECTORY_SEPARATOR . $baseDir;
     if (!is_dir($fullPath)) {
         mkdir($fullPath, 0755, true);
     }
 
-    // ایجاد فایل .htaccess برای جلوگیری از اجرای اسکریپت‌ها در پوشه دانلود
+    // ایجاد .htaccess برای جلوگیری از اجرای اسکریپت‌ها و نمایش لیست دایرکتوری
     $htaccessPath = $fullPath . DIRECTORY_SEPARATOR . '.htaccess';
     if (!file_exists($htaccessPath)) {
         $rules = "Options -Indexes\n"
@@ -195,7 +242,53 @@ function ensureDownloadDirectory(string $dirName): string
         @file_put_contents($htaccessPath, $rules);
     }
 
+    if ($subDir !== '') {
+        $fullPath .= DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $subDir);
+        if (!is_dir($fullPath)) {
+            mkdir($fullPath, 0755, true);
+        }
+    }
+
     return $fullPath;
+}
+
+function getBaseUrl(): string
+{
+    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $scriptDir = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+    return $scheme . '://' . $host . $scriptDir;
+}
+
+function listDownloadedFiles(string $baseDir): array
+{
+    $root = __DIR__ . DIRECTORY_SEPARATOR . $baseDir;
+    if (!is_dir($root)) {
+        return [];
+    }
+
+    $items = [];
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)
+    );
+
+    foreach ($iterator as $file) {
+        if (!$file->isFile() || $file->getFilename() === '.htaccess') {
+            continue;
+        }
+        $relPath = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
+        $encodedParts = array_map('rawurlencode', explode('/', $relPath));
+        $items[] = [
+            'name' => $relPath,
+            'size' => formatBytes($file->getSize()),
+            'mtime' => $file->getMTime(),
+            'date' => date('Y-m-d H:i', $file->getMTime()),
+            'url' => getBaseUrl() . '/' . rawurlencode($baseDir) . '/' . implode('/', $encodedParts),
+        ];
+    }
+
+    usort($items, static fn($a, $b) => $b['mtime'] <=> $a['mtime']);
+    return array_slice($items, 0, 30);
 }
 
 // =========================================================================
@@ -204,13 +297,36 @@ function ensureDownloadDirectory(string $dirName): string
 $pinRequired = $CONFIG['access_pin'] !== '';
 $isAuthenticated = !$pinRequired || (!empty($_SESSION['downloader_auth']) && $_SESSION['downloader_auth'] === true);
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'login') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'login') {
     $pin = (string)($_POST['pin'] ?? '');
     if (hash_equals($CONFIG['access_pin'], $pin)) {
         $_SESSION['downloader_auth'] = true;
         sendJson(['success' => true]);
     }
     sendJson(['success' => false, 'message' => $t['login_error']], 401);
+}
+
+// =========================================================================
+// حذف فایل از مدیریت فایل / Delete File Action
+// =========================================================================
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete') {
+    if (!$isAuthenticated) {
+        sendJson(['success' => false, 'message' => $t['unauthorized']], 403);
+    }
+    if (!$CONFIG['enable_file_manager']) {
+        sendJson(['success' => false, 'message' => $t['delete_err']], 403);
+    }
+
+    $target = str_replace(['\\', '..'], ['/', ''], trim((string)($_POST['file'] ?? ''), '/'));
+    $baseReal = realpath(__DIR__ . DIRECTORY_SEPARATOR . $CONFIG['download_dir']);
+    $targetReal = $baseReal ? realpath($baseReal . DIRECTORY_SEPARATOR . $target) : false;
+
+    if ($baseReal && $targetReal && str_starts_with($targetReal, $baseReal . DIRECTORY_SEPARATOR) && is_file($targetReal) && basename($targetReal) !== '.htaccess') {
+        if (@unlink($targetReal)) {
+            sendJson(['success' => true, 'message' => $t['deleted_msg']]);
+        }
+    }
+    sendJson(['success' => false, 'message' => $t['delete_err']]);
 }
 
 // =========================================================================
@@ -226,14 +342,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $url = trim((string)($_POST['url'] ?? ''));
     $customName = trim((string)($_POST['custom_name'] ?? ''));
+    $subDir = sanitizeSubDir((string)($_POST['sub_dir'] ?? ''));
+    $referer = trim((string)($_POST['referer'] ?? ''));
+    $userAgent = trim((string)($_POST['user_agent'] ?? ''));
+    if ($userAgent === '') {
+        $userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
+    }
 
     if (!$url || !filter_var($url, FILTER_VALIDATE_URL) || !isUrlSafe($url)) {
         sendJson(['success' => false, 'message' => $t['err_invalid_url']]);
     }
 
-    // پیش‌بررسی هدرها (HEAD Request) برای یافتن نام فایل و حجم
+    // پیش‌بررسی هدرها (HEAD Request)
     $headCh = curl_init($url);
-    curl_setopt_array($headCh, [
+    $headOpts = [
         CURLOPT_NOBODY => true,
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HEADER => true,
@@ -242,8 +364,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         CURLOPT_CONNECTTIMEOUT => 15,
         CURLOPT_TIMEOUT => 20,
         CURLOPT_SSL_VERIFYPEER => true,
-        CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-    ]);
+        CURLOPT_USERAGENT => $userAgent,
+    ];
+    if ($referer !== '' && filter_var($referer, FILTER_VALIDATE_URL)) {
+        $headOpts[CURLOPT_REFERER] = $referer;
+    }
+    curl_setopt_array($headCh, $headOpts);
+
     $headersRaw = curl_exec($headCh);
     $contentLength = (int)curl_getinfo($headCh, CURLINFO_CONTENT_LENGTH_DOWNLOAD);
     $effectiveUrl = (string)curl_getinfo($headCh, CURLINFO_EFFECTIVE_URL);
@@ -269,21 +396,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $filename = sanitizeFilename(urldecode(basename($path)));
     }
 
-    // بررسی پسوند فایل / Check extension
+    // بررسی پسوند فایل / Extension check
     $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
     if ($ext !== '' && in_array($ext, $CONFIG['blocked_extensions'], true)) {
         sendJson(['success' => false, 'message' => sprintf($t['err_blocked_ext'], $ext)]);
     }
 
-    $downloadDir = ensureDownloadDirectory($CONFIG['download_dir']);
-    $savePath = $downloadDir . DIRECTORY_SEPARATOR . $filename;
+    $targetDir = ensureDownloadDirectory($CONFIG['download_dir'], $subDir);
+    $savePath = $targetDir . DIRECTORY_SEPARATOR . $filename;
 
-    // جلوگیری از بازنویسی فایل همنام / Prevent overwriting existing file
+    // جلوگیری از بازنویسی فایل هم‌نام
     if (file_exists($savePath)) {
         $nameOnly = pathinfo($filename, PATHINFO_FILENAME);
         $extensionPart = $ext !== '' ? '.' . $ext : '';
         $filename = $nameOnly . '_' . date('His') . $extensionPart;
-        $savePath = $downloadDir . DIRECTORY_SEPARATOR . $filename;
+        $savePath = $targetDir . DIRECTORY_SEPARATOR . $filename;
     }
 
     $fp = @fopen($savePath, 'wb');
@@ -296,13 +423,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $sizeExceeded = false;
 
     $ch = curl_init($url);
-    curl_setopt_array($ch, [
+    $curlOpts = [
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_MAXREDIRS => 5,
         CURLOPT_CONNECTTIMEOUT => 20,
         CURLOPT_TIMEOUT => 0,
         CURLOPT_SSL_VERIFYPEER => true,
-        CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        CURLOPT_USERAGENT => $userAgent,
         CURLOPT_WRITEFUNCTION => function ($ch, $data) use ($fp, &$downloadedBytes, $maxBytes, &$sizeExceeded) {
             $len = strlen($data);
             $downloadedBytes += $len;
@@ -312,7 +439,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             return fwrite($fp, $data);
         },
-    ]);
+    ];
+    if ($referer !== '' && filter_var($referer, FILTER_VALIDATE_URL)) {
+        $curlOpts[CURLOPT_REFERER] = $referer;
+    }
+    curl_setopt_array($ch, $curlOpts);
 
     $result = curl_exec($ch);
     $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -336,21 +467,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
     }
 
-    // ساخت لینک مستقیم فایل روی هاست / Generate direct URL on host
-    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-    $scriptDir = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
-    $directUrl = $scheme . '://' . $host . $scriptDir . '/' . rawurlencode($CONFIG['download_dir']) . '/' . rawurlencode($filename);
+    // تولید لینک مستقیم و هش SHA-256
+    $relUrlPath = rawurlencode($CONFIG['download_dir'])
+        . ($subDir !== '' ? '/' . implode('/', array_map('rawurlencode', explode('/', $subDir))) : '')
+        . '/' . rawurlencode($filename);
+    $directUrl = getBaseUrl() . '/' . $relUrlPath;
     $sizeFormatted = formatBytes(filesize($savePath));
+    $sha256 = hash_file('sha256', $savePath);
 
     sendJson([
         'success' => true,
-        'filename' => $filename,
+        'filename' => ($subDir !== '' ? $subDir . '/' : '') . $filename,
         'size' => $sizeFormatted,
+        'sha256' => $sha256,
         'direct_url' => $directUrl,
         'message' => sprintf($t['success_saved'], $filename, $sizeFormatted)
     ]);
 }
+
+$existingFiles = ($isAuthenticated && $CONFIG['enable_file_manager'])
+    ? listDownloadedFiles($CONFIG['download_dir'])
+    : [];
 ?>
 <!DOCTYPE html>
 <html lang="<?= htmlspecialchars($lang, ENT_QUOTES, 'UTF-8') ?>" dir="<?= $t['dir'] ?>">
@@ -358,25 +495,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($t['page_title'], ENT_QUOTES, 'UTF-8') ?></title>
+    <!-- فونت‌های مدرن فارسی و انگلیسی (Vazirmatn + Inter + JetBrains Mono) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --font-sans: 'Vazirmatn', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+            --bg-dark: #090d16;
+            --card-bg: rgba(15, 23, 42, 0.82);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --primary: #6366f1;
+            --accent: #06b6d4;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
         * {
             box-sizing: border-box;
+            font-family: var(--font-sans);
         }
 
         body {
             margin: 0;
             min-height: 100vh;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            font-family: Tahoma, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
             background:
-                radial-gradient(circle at top right, #4f46e5, transparent 35%),
-                radial-gradient(circle at bottom left, #0891b2, transparent 35%),
-                #0f172a;
-            color: #fff;
-            padding: 85px 20px 24px;
+                radial-gradient(circle at 85% 15%, rgba(79, 70, 229, 0.35), transparent 38%),
+                radial-gradient(circle at 15% 85%, rgba(8, 145, 178, 0.3), transparent 38%),
+                var(--bg-dark);
+            color: var(--text-main);
+            padding: 84px 18px 32px;
             position: relative;
+        }
+
+        code, .mono {
+            font-family: var(--font-mono);
         }
 
         /* دکمه تغییر زبان گوشه بالا-چپ */
@@ -387,99 +545,167 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             z-index: 100;
             text-decoration: none;
             color: #e2e8f0;
-            background: rgba(15, 23, 42, 0.72);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            backdrop-filter: blur(12px);
-            padding: 10px 16px;
-            border-radius: 14px;
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(14px);
+            padding: 9px 15px;
+            border-radius: 13px;
             font-size: 13px;
-            font-weight: bold;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+            font-weight: 600;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
             transition: all 0.2s ease;
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 7px;
         }
 
         .lang-switch:hover {
-            background: rgba(30, 41, 59, 0.9);
+            background: rgba(30, 41, 59, 0.95);
             transform: translateY(-2px);
             color: #fff;
         }
 
-        /* لوگوی گوشه راست بالا */
-        .brand-logo {
+        /* لوگوی گیت‌هاب گوشه بالا-راست */
+        .github-badge {
             position: fixed;
             top: 18px;
             right: 20px;
             z-index: 100;
-            display: flex;
+            text-decoration: none;
+            color: #f8fafc;
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(14px);
+            padding: 9px 15px;
+            border-radius: 13px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+            transition: all 0.2s ease;
+            display: inline-flex;
             align-items: center;
-            background: rgba(15, 23, 42, 0.72);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            backdrop-filter: blur(12px);
-            padding: 8px 14px;
-            border-radius: 16px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-            transition: transform 0.2s ease;
+            gap: 8px;
         }
 
-        .brand-logo:hover {
+        .github-badge:hover {
+            background: rgba(30, 41, 59, 0.95);
+            border-color: rgba(99, 102, 241, 0.5);
             transform: translateY(-2px);
         }
 
-        .brand-logo img {
-            height: 40px;
-            width: auto;
-            display: block;
-            object-fit: contain;
+        .github-badge svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
         }
 
         .container {
             width: 100%;
-            max-width: 620px;
+            max-width: 680px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .security-banner {
+            background: rgba(245, 158, 11, 0.12);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #fcd34d;
+            padding: 12px 16px;
+            border-radius: 16px;
+            font-size: 13px;
+            line-height: 1.7;
+            text-align: center;
         }
 
         .card {
-            background: rgba(15, 23, 42, 0.84);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            backdrop-filter: blur(18px);
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(20px);
             border-radius: 24px;
-            padding: 34px;
-            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.4);
+            padding: 32px;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.45);
         }
 
         .icon {
-            width: 66px;
-            height: 66px;
-            margin: 0 auto 16px;
-            border-radius: 20px;
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 14px;
+            border-radius: 18px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 32px;
-            background: linear-gradient(135deg, #6366f1, #06b6d4);
-            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.35);
+            font-size: 30px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            box-shadow: 0 12px 30px rgba(99, 102, 241, 0.35);
         }
 
         h1 {
             text-align: center;
             margin: 0 0 8px;
             font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -0.01em;
         }
 
         .subtitle {
             text-align: center;
-            color: #94a3b8;
-            margin-bottom: 26px;
+            color: var(--text-muted);
+            margin-bottom: 24px;
             font-size: 14px;
-            line-height: 1.6;
+            line-height: 1.7;
         }
 
         .field-group {
             display: flex;
             flex-direction: column;
             gap: 12px;
+        }
+
+        .url-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            background: #0b1120;
+            border: 1px solid #334155;
+            border-radius: 14px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .url-wrapper:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+        }
+
+        .url-wrapper input {
+            border: none;
+            background: transparent;
+            box-shadow: none !important;
+        }
+
+        .quick-actions {
+            display: flex;
+            gap: 6px;
+            padding: 0 8px;
+        }
+
+        .mini-btn {
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #cbd5e1;
+            padding: 6px 10px;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .mini-btn:hover {
+            background: #334155;
+            color: #fff;
+            transform: none;
+            box-shadow: none;
         }
 
         .input-row {
@@ -490,53 +716,87 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         input {
             flex: 1;
             min-width: 0;
-            padding: 15px 16px;
+            padding: 14px 16px;
             border-radius: 14px;
             border: 1px solid #334155;
-            background: #0f172a;
+            background: #0b1120;
             color: #fff;
             outline: none;
             font-size: 14px;
+            font-family: var(--font-mono);
             direction: ltr;
             transition: border-color 0.2s, box-shadow 0.2s;
         }
 
         input::placeholder {
+            font-family: var(--font-sans);
             color: #64748b;
             text-align: <?= $lang === 'fa' ? 'right' : 'left' ?>;
         }
 
         input:focus {
-            border-color: #6366f1;
+            border-color: var(--primary);
             box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
         }
 
-        button {
+        .primary-btn {
             border: 0;
-            padding: 15px 24px;
+            padding: 14px 26px;
             border-radius: 14px;
-            background: linear-gradient(135deg, #6366f1, #06b6d4);
+            background: linear-gradient(135deg, var(--primary), var(--accent));
             color: #fff;
-            font-weight: bold;
-            font-size: 14px;
+            font-weight: 700;
+            font-size: 15px;
             cursor: pointer;
             transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
-            white-space: nowrap;
+            width: 100%;
         }
 
-        button:hover:not(:disabled) {
+        .primary-btn:hover:not(:disabled) {
             transform: translateY(-2px);
-            box-shadow: 0 10px 25px rgba(99, 102, 241, 0.35);
+            box-shadow: 0 12px 28px rgba(99, 102, 241, 0.35);
         }
 
-        button:disabled {
+        .primary-btn:disabled {
             opacity: 0.6;
             cursor: not-allowed;
         }
 
+        .advanced-toggle {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            padding: 4px 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            align-self: flex-start;
+        }
+
+        .advanced-toggle:hover {
+            color: #e2e8f0;
+        }
+
+        .advanced-panel {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            padding: 14px;
+            border-radius: 16px;
+            background: rgba(11, 17, 32, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .advanced-panel.open {
+            display: flex;
+        }
+
         .progress-box {
             display: none;
-            margin-top: 24px;
+            margin-top: 22px;
         }
 
         .progress-info {
@@ -545,10 +805,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             margin-bottom: 8px;
             color: #cbd5e1;
             font-size: 13px;
+            font-weight: 600;
         }
 
         .progress {
-            height: 12px;
+            height: 10px;
             overflow: hidden;
             border-radius: 20px;
             background: #1e293b;
@@ -558,16 +819,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             width: 0%;
             height: 100%;
             border-radius: 20px;
-            background: linear-gradient(90deg, #6366f1, #06b6d4);
+            background: linear-gradient(90deg, var(--primary), var(--accent));
             transition: width 0.3s ease;
-            position: relative;
         }
 
         .progress-bar.indeterminate {
             width: 100%;
             background: linear-gradient(90deg, #4f46e5, #06b6d4, #4f46e5);
             background-size: 200% 100%;
-            animation: wave 1.5s linear infinite;
+            animation: wave 1.4s linear infinite;
         }
 
         @keyframes wave {
@@ -579,82 +839,164 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             margin-top: 14px;
             padding: 14px;
             border-radius: 14px;
-            background: rgba(30, 41, 59, 0.75);
+            background: rgba(30, 41, 59, 0.72);
             color: #cbd5e1;
-            font-size: 13px;
+            font-size: 13.5px;
             text-align: center;
             line-height: 1.7;
         }
 
         .status.success {
-            border: 1px solid rgba(74, 222, 128, 0.25);
+            border: 1px solid rgba(74, 222, 128, 0.28);
             color: #4ade80;
         }
 
         .status.error {
-            border: 1px solid rgba(248, 113, 113, 0.25);
+            border: 1px solid rgba(248, 113, 113, 0.28);
             color: #f87171;
         }
 
-        .result-link-box {
+        .result-meta {
             display: none;
+            flex-direction: column;
+            gap: 10px;
             margin-top: 14px;
+        }
+
+        .result-link-box {
+            display: flex;
             background: #0b1120;
             border: 1px solid #334155;
             border-radius: 14px;
-            padding: 10px;
+            padding: 8px;
             gap: 8px;
             align-items: center;
         }
 
         .result-link-box input {
-            padding: 10px 12px;
+            padding: 8px 10px;
             font-size: 13px;
             border: none;
             background: transparent;
         }
 
-        .copy-btn {
-            padding: 10px 16px;
-            font-size: 12px;
+        .action-btn {
+            padding: 9px 14px;
+            font-size: 12.5px;
+            font-weight: 600;
+            border-radius: 10px;
             background: #1e293b;
             border: 1px solid #475569;
+            color: #f8fafc;
+            text-decoration: none;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: 0.15s;
         }
 
-        .copy-btn:hover {
+        .action-btn:hover {
             background: #334155;
+        }
+
+        .hash-box {
+            font-size: 12px;
+            color: var(--text-muted);
+            background: rgba(11, 17, 32, 0.6);
+            padding: 8px 12px;
+            border-radius: 10px;
+            word-break: break-all;
+            direction: ltr;
+            text-align: left;
+        }
+
+        .files-card h2 {
+            margin: 0 0 14px;
+            font-size: 16px;
+            font-weight: 700;
+            color: #e2e8f0;
+        }
+
+        .file-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: rgba(11, 17, 32, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .file-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .file-name {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            color: #f1f5f9;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            direction: ltr;
+            text-align: <?= $lang === 'fa' ? 'right' : 'left' ?>;
+        }
+
+        .file-sub {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+
+        .file-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .del-btn {
+            border-color: rgba(248, 113, 113, 0.35);
+            color: #fca5a5;
+        }
+
+        .del-btn:hover {
+            background: rgba(239, 68, 68, 0.2);
         }
 
         .footer {
             text-align: center;
             color: #64748b;
-            margin-top: 22px;
-            font-size: 12px;
+            margin-top: 20px;
+            font-size: 12.5px;
         }
 
-        @media (max-width: 550px) {
+        @media (max-width: 580px) {
             body {
-                padding-top: 78px;
+                padding-top: 76px;
             }
-            .brand-logo {
+            .lang-switch, .github-badge {
                 top: 12px;
-                right: 12px;
-                padding: 6px 10px;
-            }
-            .brand-logo img {
-                height: 30px;
-            }
-            .lang-switch {
-                top: 12px;
-                left: 12px;
-                padding: 8px 12px;
+                padding: 7px 12px;
                 font-size: 12px;
             }
+            .lang-switch { left: 12px; }
+            .github-badge { right: 12px; }
             .card {
-                padding: 24px 18px;
+                padding: 22px 16px;
             }
-            .input-row {
+            .file-item {
                 flex-direction: column;
+                align-items: stretch;
+            }
+            .file-actions {
+                justify-content: flex-end;
             }
         }
     </style>
@@ -665,11 +1007,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     🌐 <?= htmlspecialchars($t['lang_switch'], ENT_QUOTES, 'UTF-8') ?>
 </a>
 
-<a href="#" class="brand-logo" title="NovinDevs">
-    <img src="https://art-ai.ir/wp-content/uploads/2026/10/novindevs.com_9d6ebf3d-389c-401e-a3da-740e58404120.webp" alt="Logo">
+<a href="<?= htmlspecialchars($CONFIG['github_url'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="github-badge" title="GitHub Repository">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+    </svg>
+    <span><?= htmlspecialchars($t['github_label'], ENT_QUOTES, 'UTF-8') ?></span>
 </a>
 
 <div class="container">
+    <?php if (!$pinRequired): ?>
+        <div class="security-banner"><?= $t['security_warn'] ?></div>
+    <?php endif; ?>
+
     <div class="card">
         <?php if (!$isAuthenticated): ?>
             <div class="icon">🔒</div>
@@ -677,9 +1026,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="subtitle"><?= htmlspecialchars($t['login_subtitle'], ENT_QUOTES, 'UTF-8') ?></div>
 
             <form id="loginForm">
-                <div class="input-row">
+                <div class="field-group">
                     <input type="password" id="pinInput" placeholder="<?= htmlspecialchars($t['pin_placeholder'], ENT_QUOTES, 'UTF-8') ?>" required>
-                    <button type="submit" id="loginBtn"><?= htmlspecialchars($t['login_btn'], ENT_QUOTES, 'UTF-8') ?></button>
+                    <button type="submit" class="primary-btn" id="loginBtn"><?= htmlspecialchars($t['login_btn'], ENT_QUOTES, 'UTF-8') ?></button>
                 </div>
             </form>
             <div class="status error" id="loginError" style="display: none;"></div>
@@ -690,7 +1039,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <form id="downloadForm">
                 <div class="field-group">
-                    <div class="input-row">
+                    <div class="url-wrapper">
                         <input
                             type="url"
                             id="url"
@@ -698,44 +1047,96 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             placeholder="<?= htmlspecialchars($t['url_placeholder'], ENT_QUOTES, 'UTF-8') ?>"
                             required
                         >
-                        <button type="submit" id="downloadBtn"><?= htmlspecialchars($t['submit_btn'], ENT_QUOTES, 'UTF-8') ?></button>
+                        <div class="quick-actions">
+                            <button type="button" class="mini-btn" id="pasteBtn"><?= htmlspecialchars($t['paste_btn'], ENT_QUOTES, 'UTF-8') ?></button>
+                            <button type="button" class="mini-btn" id="clearBtn"><?= htmlspecialchars($t['clear_btn'], ENT_QUOTES, 'UTF-8') ?></button>
+                        </div>
                     </div>
-                    <input
-                        type="text"
-                        id="customName"
-                        name="custom_name"
-                        placeholder="<?= htmlspecialchars($t['custom_name_placeholder'], ENT_QUOTES, 'UTF-8') ?>"
-                    >
+
+                    <button type="button" class="advanced-toggle" id="advToggle">
+                        ⚙️ <?= htmlspecialchars($t['advanced_toggle'], ENT_QUOTES, 'UTF-8') ?>
+                    </button>
+
+                    <div class="advanced-panel" id="advPanel">
+                        <input type="text" id="customName" name="custom_name" placeholder="<?= htmlspecialchars($t['custom_name_placeholder'], ENT_QUOTES, 'UTF-8') ?>">
+                        <input type="text" id="subDir" name="sub_dir" placeholder="<?= htmlspecialchars($t['sub_dir_placeholder'], ENT_QUOTES, 'UTF-8') ?>">
+                        <input type="url" id="referer" name="referer" placeholder="<?= htmlspecialchars($t['referer_placeholder'], ENT_QUOTES, 'UTF-8') ?>">
+                        <input type="text" id="userAgent" name="user_agent" placeholder="<?= htmlspecialchars($t['ua_placeholder'], ENT_QUOTES, 'UTF-8') ?>">
+                    </div>
+
+                    <button type="submit" class="primary-btn" id="downloadBtn"><?= htmlspecialchars($t['submit_btn'], ENT_QUOTES, 'UTF-8') ?></button>
                 </div>
             </form>
 
             <div class="progress-box" id="progressBox">
                 <div class="progress-info">
                     <span id="statusText"><?= htmlspecialchars($t['transferring_title'], ENT_QUOTES, 'UTF-8') ?></span>
-                    <span id="fileSizeBadge"></span>
+                    <span id="fileSizeBadge" class="mono"></span>
                 </div>
                 <div class="progress">
                     <div class="progress-bar" id="progressBar"></div>
                 </div>
                 <div class="status" id="status"><?= htmlspecialchars($t['transferring_wait'], ENT_QUOTES, 'UTF-8') ?></div>
 
-                <div class="result-link-box" id="resultLinkBox">
-                    <input type="text" id="directUrlInput" readonly>
-                    <button type="button" class="copy-btn" id="copyBtn"><?= htmlspecialchars($t['copy_btn'], ENT_QUOTES, 'UTF-8') ?></button>
+                <div class="result-meta" id="resultMeta">
+                    <div class="result-link-box">
+                        <input type="text" id="directUrlInput" readonly>
+                        <button type="button" class="action-btn" id="copyBtn"><?= htmlspecialchars($t['copy_btn'], ENT_QUOTES, 'UTF-8') ?></button>
+                        <a href="#" target="_blank" rel="noopener noreferrer" class="action-btn" id="openLinkBtn"><?= htmlspecialchars($t['open_btn'], ENT_QUOTES, 'UTF-8') ?></a>
+                    </div>
+                    <div class="hash-box mono" id="shaBox"></div>
                 </div>
             </div>
 
             <div class="footer">
-                <?= sprintf($t['footer_note'], htmlspecialchars($CONFIG['download_dir'], ENT_QUOTES, 'UTF-8')) ?>
+                <?= sprintf(
+                    $t['footer_note'],
+                    htmlspecialchars($CONFIG['download_dir'], ENT_QUOTES, 'UTF-8'),
+                    $CONFIG['max_size_mb'] > 0 ? $CONFIG['max_size_mb'] . ' MB' : $t['unlimited']
+                ) ?>
             </div>
         <?php endif; ?>
     </div>
+
+    <?php if ($isAuthenticated && $CONFIG['enable_file_manager']): ?>
+    <div class="card files-card">
+        <h2>📁 <?= htmlspecialchars($t['files_title'], ENT_QUOTES, 'UTF-8') ?></h2>
+        <?php if (empty($existingFiles)): ?>
+            <div class="subtitle" style="margin-bottom: 0;"><?= htmlspecialchars($t['no_files'], ENT_QUOTES, 'UTF-8') ?></div>
+        <?php else: ?>
+            <div class="file-list" id="fileList">
+                <?php foreach ($existingFiles as $item): ?>
+                    <div class="file-item" data-file="<?= htmlspecialchars($item['name'], ENT_QUOTES, 'UTF-8') ?>">
+                        <div class="file-info">
+                            <div class="file-name" title="<?= htmlspecialchars($item['name'], ENT_QUOTES, 'UTF-8') ?>">
+                                <?= htmlspecialchars($item['name'], ENT_QUOTES, 'UTF-8') ?>
+                            </div>
+                            <div class="file-sub mono"><?= htmlspecialchars($item['size'] . ' • ' . $item['date'], ENT_QUOTES, 'UTF-8') ?></div>
+                        </div>
+                        <div class="file-actions">
+                            <button type="button" class="action-btn copy-item-btn" data-url="<?= htmlspecialchars($item['url'], ENT_QUOTES, 'UTF-8') ?>">
+                                <?= htmlspecialchars($t['copy_btn'], ENT_QUOTES, 'UTF-8') ?>
+                            </button>
+                            <a href="<?= htmlspecialchars($item['url'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="action-btn">
+                                <?= htmlspecialchars($t['open_btn'], ENT_QUOTES, 'UTF-8') ?>
+                            </a>
+                            <button type="button" class="action-btn del-btn delete-item-btn" data-file="<?= htmlspecialchars($item['name'], ENT_QUOTES, 'UTF-8') ?>">
+                                <?= htmlspecialchars($t['delete_btn'], ENT_QUOTES, 'UTF-8') ?>
+                            </button>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
 </div>
 
 <script>
 const LANG = <?= json_encode($lang) ?>;
 const UI = <?= json_encode($t, JSON_UNESCAPED_UNICODE) ?>;
 
+// ورود با رمز عبور
 const loginForm = document.getElementById('loginForm');
 if (loginForm) {
     loginForm.addEventListener('submit', async (e) => {
@@ -768,23 +1169,52 @@ if (loginForm) {
     });
 }
 
+// فرم اصلی دانلود
 const downloadForm = document.getElementById('downloadForm');
 if (downloadForm) {
     const urlInput = document.getElementById('url');
-    const customNameInput = document.getElementById('customName');
+    const pasteBtn = document.getElementById('pasteBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const advToggle = document.getElementById('advToggle');
+    const advPanel = document.getElementById('advPanel');
     const button = document.getElementById('downloadBtn');
     const progressBox = document.getElementById('progressBox');
     const progressBar = document.getElementById('progressBar');
     const statusText = document.getElementById('statusText');
     const fileSizeBadge = document.getElementById('fileSizeBadge');
     const status = document.getElementById('status');
-    const resultLinkBox = document.getElementById('resultLinkBox');
+    const resultMeta = document.getElementById('resultMeta');
     const directUrlInput = document.getElementById('directUrlInput');
     const copyBtn = document.getElementById('copyBtn');
+    const openLinkBtn = document.getElementById('openLinkBtn');
+    const shaBox = document.getElementById('shaBox');
+
+    advToggle.addEventListener('click', () => {
+        advPanel.classList.toggle('open');
+    });
+
+    pasteBtn.addEventListener('click', async () => {
+        try {
+            const text = await navigator.clipboard.readText();
+            if (text) urlInput.value = text.trim();
+        } catch {
+            urlInput.focus();
+        }
+    });
+
+    clearBtn.addEventListener('click', () => {
+        urlInput.value = '';
+        urlInput.focus();
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            progressBox.style.display = 'none';
+        }
+    });
 
     downloadForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-
         const url = urlInput.value.trim();
         if (!url) return;
 
@@ -792,7 +1222,7 @@ if (downloadForm) {
         button.textContent = UI.submitting_btn;
 
         progressBox.style.display = 'block';
-        resultLinkBox.style.display = 'none';
+        resultMeta.style.display = 'none';
         fileSizeBadge.textContent = '';
         progressBar.style.width = '100%';
         progressBar.classList.add('indeterminate');
@@ -800,16 +1230,11 @@ if (downloadForm) {
         status.textContent = UI.transferring_wait;
         status.className = 'status';
 
-        const data = new FormData();
-        data.append('url', url);
-        data.append('custom_name', customNameInput.value.trim());
+        const data = new FormData(downloadForm);
         data.append('lang', LANG);
 
         try {
-            const res = await fetch(window.location.href, {
-                method: 'POST',
-                body: data
-            });
+            const res = await fetch(window.location.href, { method: 'POST', body: data });
             const response = await res.json();
 
             progressBar.classList.remove('indeterminate');
@@ -822,14 +1247,16 @@ if (downloadForm) {
                 status.className = 'status success';
 
                 directUrlInput.value = response.direct_url;
-                resultLinkBox.style.display = 'flex';
+                openLinkBtn.href = response.direct_url;
+                shaBox.textContent = UI.sha256_label + ' ' + (response.sha256 || '');
+                resultMeta.style.display = 'flex';
             } else {
                 progressBar.style.width = '0%';
                 statusText.textContent = UI.error_title;
                 status.textContent = response.message || UI.err_download_failed;
                 status.className = 'status error';
             }
-        } catch (err) {
+        } catch {
             progressBar.classList.remove('indeterminate');
             progressBar.style.width = '0%';
             statusText.textContent = UI.error_title;
@@ -842,10 +1269,44 @@ if (downloadForm) {
     });
 
     copyBtn.addEventListener('click', () => {
-        directUrlInput.select();
         navigator.clipboard.writeText(directUrlInput.value).then(() => {
             copyBtn.textContent = UI.copied_btn;
             setTimeout(() => copyBtn.textContent = UI.copy_btn, 2000);
+        });
+    });
+
+    // مدیریت فایل‌های موجود
+    document.querySelectorAll('.copy-item-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            navigator.clipboard.writeText(btn.dataset.url).then(() => {
+                const orig = btn.textContent;
+                btn.textContent = UI.copied_btn;
+                setTimeout(() => btn.textContent = orig, 1800);
+            });
+        });
+    });
+
+    document.querySelectorAll('.delete-item-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const file = btn.dataset.file;
+            btn.disabled = true;
+            const data = new FormData();
+            data.append('action', 'delete');
+            data.append('file', file);
+            data.append('lang', LANG);
+
+            try {
+                const res = await fetch(window.location.href, { method: 'POST', body: data });
+                const json = await res.json();
+                if (json.success) {
+                    const row = btn.closest('.file-item');
+                    if (row) row.remove();
+                } else {
+                    btn.disabled = false;
+                }
+            } catch {
+                btn.disabled = false;
+            }
         });
     });
 }

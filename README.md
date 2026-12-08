@@ -1,85 +1,81 @@
-<div align="center">
-
 # ⚡ Remote URL to Host Downloader (`downloader.php`)
-### انتقال مستقیم فایل از لینک به هاست (بدون نیاز به دانلود و آپلود مجدد)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![PHP Version](https://img.shields.io/badge/PHP-8.0%2B-777BB4.svg)](https://www.php.net/)
-[![Bilingual](https://img.shields.io/badge/UI-Persian%20%2F%20English-10b981.svg)](#)
+**Direct Server-to-Server File Transfer Tool (Bilingual: English & Persian)**  
+**انتقال مستقیم فایل از لینک به هاست بدون نیاز به دانلود و آپلود مجدد**
 
-**[🇬🇧 English Documentation](#-english)** | **[🇮🇷 مستندات فارسی](#-فارسی)**
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![PHP Version](https://img.shields.io/badge/PHP-%3E%3D%208.0-777BB4.svg)](https://www.php.net/)
+[![Bilingual](https://img.shields.io/badge/UI-English%20%7C%20%D9%81%D8%A7%D8%B1%D8%B3%DB%8C-06b6d4.svg)](#)
 
-</div>
+[🇬🇧 English Documentation](#-english) | [🇮🇷 مستندات فارسی](#-فارسی)
 
 ---
 
 ## 🇬🇧 English
 
-A **lightweight, single-file, open-source PHP script** designed to eliminate the time-consuming process of downloading large files to your local machine and re-uploading them to your web host. Simply paste the direct URL, and your server will fetch the file directly (Server-to-Server) and generate a ready-to-copy direct link.
+A **lightweight, single-file, open-source PHP utility** built to eliminate the slow workflow of downloading large files to your local computer and re-uploading them to your web host. Paste any direct URL, and your server fetches the file directly (**Server-to-Server**), verifies its integrity with **SHA-256**, and provides a one-click copyable direct link.
 
-### ✨ Features
-* **Direct Server-to-Server Transfer:** Saves your local bandwidth and cuts transfer time in half.
-* **Bilingual UI (English / Persian):** Instant one-click language toggle (`FA` / `EN`) with automatic RTL/LTR layout switching.
-* **Single-File & Zero Dependencies:** No database or Composer required—just upload `downloader.php` and run it.
-* **Smart Filename Detection:** Automatically extracts the real filename from `Content-Disposition` headers or URLs, with an optional custom filename field.
-* **Instant Direct Link:** Displays the final file size and a one-click copyable direct URL once completed.
-* **Built-in Security:**
-  * Optional PIN/Password protection (`access_pin`).
-  * Blocks dangerous executable extensions (`.php`, `.exe`, `.sh`, `.phtml`, etc.).
-  * SSRF protection against internal/private network requests.
-  * Auto-generates an `.htaccess` inside `downloads/` to prevent script execution.
+### ✨ Key Features
+* **Direct Server-to-Server Transfer:** Cuts bandwidth usage and transfer time in half.
+* **Modern Typography & Bilingual UI (`EN` / `FA`):** Powered by **Vazirmatn**, **Inter**, and **JetBrains Mono** with instant RTL/LTR layout switching.
+* **Built-in File Manager:** View existing files inside `downloads/`, copy their direct URLs, open them in a new tab, or delete them cleanly.
+* **Advanced Transfer Controls:** Optional custom filename, target subdirectory (e.g., `zips/`), custom `Referer`, and custom `User-Agent`.
+* **SHA-256 Checksum:** Automatically calculates and displays the SHA-256 hash after every download.
+* **Production-Ready Security:**
+  * Password/PIN authentication (`access_pin`) with automatic warning banner when left empty.
+  * Blocks dangerous executable file extensions (`.php`, `.phtml`, `.exe`, `.sh`, etc.).
+  * SSRF protection against localhost and private network IP ranges.
+  * Auto-generates `.htaccess` inside `downloads/` to disable script execution and directory indexing.
 
-### 🚀 Installation & Usage
-1. Download `downloader.php`.
-2. Open the file and configure the `$CONFIG` array at the top (strongly recommended to set an `access_pin` and `default_lang`):
+### 🚀 Installation & Configuration
+1. Download `downloader.php` (or clone this repository).
+2. Edit the `$CONFIG` array at the top of `downloader.php`:
    ```php
    $CONFIG = [
-       'default_lang' => 'en', // 'fa' or 'en'
-       'access_pin'   => '123456', // Set a strong password
-       'download_dir' => 'downloads',
-       'max_size_mb'  => 2048,
+       'default_lang'        => 'en', // 'fa' or 'en'
+       'access_pin'          => 'YourStrongPassword123',
+       'download_dir'        => 'downloads',
+       'max_size_mb'         => 2048,
+       'enable_file_manager' => true,
+       'github_url'          => 'https://github.com/aliali0251/remote-host-downloader',
    ];
    ```
-3. Upload `downloader.php` to your web host.
-4. Open the URL in your browser, paste the target file link, and click **Transfer to Host**.
+3. Upload `downloader.php` to your server (requires PHP 8.0+ with `cURL` enabled).
+4. Open it in your browser, paste a link, and click **Transfer to Host**.
 
 ---
 
 ## 🇮🇷 فارسی
 
-یک اسکریپت **تک‌فایلی، سبک و متن‌باز (PHP)** برای حذف مرحله زمان‌بر «دانلود فایل روی سیستم شخصی و آپلود مجدد به هاست». کافی است لینک مستقیم فایل را وارد کنید تا فایل مستقیماً از سرور مبدا روی هاست شما ذخیره شود و لینک مستقیم آن را تحویل بگیرید.
+یک اسکریپت **تک‌فایلی، سبک و متن‌باز (PHP)** برای حذف مرحله زمان‌بر «دانلود فایل روی سیستم شخصی و آپلود مجدد به هاست». کافی است لینک مستقیم فایل را وارد کنید تا سرور شما فایل را مستقیماً از مبدا دریافت کند (**Server-to-Server**)، هش **SHA-256** آن را محاسبه کند و لینک مستقیم آماده برای کپی به شما بدهد.
 
-### ✨ ویژگی‌ها
-* **انتقال مستقیم سرور به سرور (Server-to-Server):** صرفه‌جویی کامل در حجم اینترنت و زمان شما.
-* **رابط کاربری دوزبانه (فارسی / انگلیسی):** تغییر آنی زبان با یک کلیک همراه با تغییر خودکار چیدمان راست‌به‌چپ (RTL) و چپ‌به‌راست (LTR).
-* **تک‌فایلی و بدون نیاز به دیتابیس:** فقط فایل `downloader.php` را روی هاست آپلود و اجرا کنید.
-* **تشخیص خودکار نام فایل:** استخراج نام واقعی فایل از هدر `Content-Disposition` یا لینک، همراه با فیلد تعیین نام دلخواه.
-* **لینک مستقیم آماده برای کپی:** نمایش حجم نهایی فایل و لینک مستقیم روی هاست بلافاصله پس از اتمام انتقال.
+### ✨ ویژگی‌های کلیدی
+* **انتقال مستقیم سرور به سرور:** صرفه‌جویی کامل در حجم اینترنت و نصف شدن زمان انتقال فایل.
+* **تایپوگرافی مدرن و رابط دوزبانه (`FA` / `EN`):** طراحی‌شده با فونت‌های **وزیرمتن (Vazirmatn)**، **Inter** و **JetBrains Mono** همراه با تغییر آنی چیدمان راست‌به‌چپ و چپ‌به‌راست.
+* **مدیریت فایل داخلی:** نمایش لیست فایل‌های دانلودشده، کپی لینک مستقیم، باز کردن در تب جدید و حذف فایل‌ها از روی هاست.
+* **تنظیمات پیشرفته دانلود:** امکان تعیین نام دلخواه، پوشه فرعی (مثلاً `zips`)، هدر `Referer` و `User-Agent` اختصاصی.
+* **محاسبه هش SHA-256:** نمایش کد هش فایل پس از اتمام دانلود برای اطمینان از سلامت فایل.
 * **امنیت استاندارد برای انتشار عمومی:**
-  * امکان تنظیم رمز عبور (`access_pin`) در بالای فایل.
+  * قفل رمز عبور (`access_pin`) همراه با بنر هشدار خودکار در صورت خالی بودن رمز.
   * مسدودسازی پسوندهای اجرایی خطرناک (`.php`, `.exe`, `.sh`, ...).
-  * محافظت در برابر درخواست‌های داخلی شبکه (`SSRF Protection`).
-  * ایجاد خودکار فایل `.htaccess` در پوشه `downloads/` برای جلوگیری از اجرای اسکریپت‌ها.
+  * محافظت در برابر حملات `SSRF` و آی‌پی‌های داخلی شبکه.
+  * ساخت خودکار فایل `.htaccess` در پوشه دانلود برای غیرفعال کردن اجرای اسکریپت‌ها.
 
-### 🚀 نحوه نصب و استفاده
-1. فایل `downloader.php` را دانلود کنید.
-2. در ابتدای فایل، بخش تنظیمات (`$CONFIG`) را ویرایش کنید (توصیه می‌شود حتماً مقدار `access_pin` را تنظیم کنید):
+### 🚀 نصب و راه‌اندازی
+1. فایل `downloader.php` را دریافت کنید.
+2. در ابتدای فایل، آرایه تنظیمات `$CONFIG` را مطابق نیاز خود ویرایش کنید:
    ```php
    $CONFIG = [
-       'default_lang' => 'fa', // 'fa' یا 'en'
-       'access_pin'   => '123456', // رمز ورود به صفحه
-       'download_dir' => 'downloads',
-       'max_size_mb'  => 2048,
+       'default_lang'        => 'fa', // 'fa' یا 'en'
+       'access_pin'          => 'YourStrongPassword123',
+       'download_dir'        => 'downloads',
+       'max_size_mb'         => 2048,
+       'enable_file_manager' => true,
+       'github_url'          => 'https://github.com/aliali0251/remote-host-downloader',
    ];
    ```
-3. فایل `downloader.php` را در مسیر دلخواه هاست خود آپلود کنید.
-4. آدرس فایل را در مرورگر باز کنید، لینک فایل مورد نظر را وارد کنید و روی **«انتقال به هاست»** کلیک کنید.
-
----
-
-## ⚠️ Security Notice / نکات امنیتی
-* **EN:** Always set a strong `access_pin` before hosting this script publicly so unauthorized users cannot fill up your server disk space.
-* **FA:** قبل از قرار دادن این فایل روی هاست عمومی، حتماً متغیر `access_pin` را با یک رمز قوی تنظیم کنید تا افراد ناشناس فضای هاست شما را پر نکنند.
+3. فایل `downloader.php` را در هاست خود آپلود کنید (نیازمند PHP 8.0 به بالا و فعال بودن افزونه `cURL`).
+4. آدرس فایل را در مرورگر باز کنید، لینک را پیست کنید و روی **«انتقال به هاست»** بزنید.
 
 ## 📄 License / لایسنس
-Released under the **MIT License**. Free to use, modify, and distribute.
+This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
