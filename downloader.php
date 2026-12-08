@@ -218,7 +218,7 @@ function getSafeCurlResolveEntry(string $url): string|false
 
     $host = trim((string)$parts['host'], '[]');
     $port = (int)($parts['port'] ?? ($scheme === 'https' ? 443 : 80));
-    if (!in_array($port, [80, 443], true)) return false;
+    if (($scheme === 'https' && $port !== 443) || ($scheme === 'http' && $port !== 80)) return false;
 
     // Public numeric IP literals are already pinned by the URL itself.
     if (filter_var($host, FILTER_VALIDATE_IP)) {
@@ -354,19 +354,35 @@ function listDownloadedFiles(string $baseDir): array
 // =========================================================================
 // مدیریت احراز هویت / Authentication Handling
 // =========================================================================
-$pinRequired = $CONFIG['access_pin'] !== '';
-$isAuthenticated = !$pinRequired || (!empty($_SESSION['downloader_auth']) && $_SESSION['downloader_auth'] === true);
+$pinConfigured = is_string($CONFIG['access_pin']) && strlen($CONFIG['access_pin']) >= 12;
+$pinRequired = true;
+$isAuthenticated = $pinConfigured && (!empty($_SESSION['downloader_auth']) && $_SESSION['downloader_auth'] === true);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'login') {
     $pin = (string)($_POST['pin'] ?? '');
     verifyCsrfToken();
-    if ($CONFIG['access_pin'] !== '' && hash_equals($CONFIG['access_pin'], $pin)) {
+
+    // Basic per-session throttling to slow repeated password guessing.
+    $now = time();
+    $blockedUntil = (int)($_SESSION['login_blocked_until'] ?? 0);
+    if ($blockedUntil > $now) {
+        sendJson(['success' => false, 'message' => 'Too many attempts. Try again later.'], 429);
+    }
+
+    if ($pinConfigured && hash_equals($CONFIG['access_pin'], $pin)) {
         session_regenerate_id(true);
         $_SESSION['downloader_auth'] = true;
         $_SESSION['downloader_csrf'] = bin2hex(random_bytes(32));
+        unset($_SESSION['login_attempts'], $_SESSION['login_blocked_until']);
         sendJson(['success' => true]);
     }
-    sendJson(['success' => false, 'message' => $t['login_error']], 401);
+
+    $_SESSION['login_attempts'] = (int)($_SESSION['login_attempts'] ?? 0) + 1;
+    if ($_SESSION['login_attempts'] >= 8) {
+        $_SESSION['login_attempts'] = 0;
+        $_SESSION['login_blocked_until'] = $now + 900;
+    }
+    sendJson(['success' => false, 'message' => $pinConfigured ? $t['login_error'] : 'Set a PIN of at least 12 characters in downloader.php before use.'], 401);
 }
 
 // =========================================================================
