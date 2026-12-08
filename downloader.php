@@ -178,6 +178,28 @@ header('Cache-Control: no-store, private');
 header('X-Permitted-Cross-Domain-Policies: none');
 header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
 
+// Per-response nonce permits this page's own inline application script without
+// enabling arbitrary inline JavaScript. Inline styles remain enabled because
+// the existing UI and progress indicators update styles dynamically.
+$cspNonce = base64_encode(random_bytes(18));
+$cspPolicy = "default-src 'self'; "
+    . "base-uri 'self'; "
+    . "object-src 'none'; "
+    . "frame-ancestors 'none'; "
+    . "form-action 'self'; "
+    . "script-src 'self' 'nonce-" . $cspNonce . "'; "
+    . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    . "font-src 'self' https://fonts.gstatic.com; "
+    . "img-src 'self' data:; "
+    . "connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com";
+header('Content-Security-Policy: ' . $cspPolicy);
+
+// Apply HSTS only to this HTTPS hostname. Deliberately omit includeSubDomains
+// and preload until every descendant hostname has been audited independently.
+if ($cookieSecure) {
+    header('Strict-Transport-Security: max-age=31536000');
+}
+
 if (isset($_GET['lang']) && in_array($_GET['lang'], ['fa', 'en'], true)) {
     $_SESSION['downloader_lang'] = $_GET['lang'];
 }
@@ -1255,7 +1277,7 @@ $existingFiles = ($isAuthenticated && $CONFIG['enable_file_manager'])
     <?php endif; ?>
 </div>
 
-<script>
+<script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES, 'UTF-8') ?>">
 const LANG = <?= json_encode($lang) ?>;
 const UI = <?= json_encode($t, JSON_UNESCAPED_UNICODE) ?>;
 
