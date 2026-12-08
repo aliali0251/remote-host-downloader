@@ -16,8 +16,8 @@ $CONFIG = [
     // زبان پیش‌فرض صفحه: 'fa' برای فارسی یا 'en' برای انگلیسی
     'default_lang' => 'fa',
 
-    // رمز عبور برای محافظت از صفحه (توصیه اکید: قبل از آپلود عمومی رمز قوی بگذارید)
-    'access_pin' => '', // REQUIRED: set a strong, unique PIN before use; empty PIN fails closed.
+    // رمز عبور اجباری است؛ حداقل ۱۲ کاراکتر. تا زمان تنظیم، پنل قفل می‌ماند.
+    'access_pin' => '',
 
     // پوشه اصلی ذخیره‌سازی فایل‌ها / Root download directory
     'download_dir' => 'downloads',
@@ -38,7 +38,7 @@ $CONFIG = [
         'exe', 'sh', 'bash', 'bat', 'cmd', 'com', 'scr', 'vbs', 'js',
         'cgi', 'pl', 'py', 'rb', 'jsp', 'asp', 'aspx', 'htaccess', 'htpasswd'
     ],
- ];
+];
 
 // Clamp the transfer timeout to a safe operational range.
 $CONFIG['max_download_seconds'] = max(30, min(7200, (int)$CONFIG['max_download_seconds']));
@@ -55,6 +55,7 @@ $MESSAGES = [
         'pin_placeholder' => 'رمز عبور...',
         'login_btn' => 'ورود امن',
         'login_error' => 'رمز عبور وارد شده اشتباه است.',
+        'pin_setup_required' => 'ابتدا در فایل downloader.php یک رمز اختصاصی حداقل ۱۲ کاراکتری برای access_pin تنظیم کنید.',
         'conn_error' => 'خطا در ارتباط با سرور یا اتمام زمان مجاز اجرا.',
         'unauthorized' => 'دسترسی غیرمجاز. ابتدا وارد پنل شوید.',
         'security_warn' => '⚠️ پنل قفل است: در فایل <code>downloader.php</code> یک رمز اختصاصی حداقل ۱۲ کاراکتری برای <code>access_pin</code> تنظیم کنید.',
@@ -104,6 +105,7 @@ $MESSAGES = [
         'pin_placeholder' => 'Password...',
         'login_btn' => 'Unlock',
         'login_error' => 'Incorrect password.',
+        'pin_setup_required' => 'Set a unique access PIN of at least 12 characters in downloader.php first.',
         'conn_error' => 'Server connection error or execution timeout.',
         'unauthorized' => 'Unauthorized access. Please log in first.',
         'security_warn' => '⚠️ Panel locked: set a unique access PIN of at least 12 characters in <code>downloader.php</code>.',
@@ -358,7 +360,6 @@ function listDownloadedFiles(string $baseDir): array
 // مدیریت احراز هویت / Authentication Handling
 // =========================================================================
 $pinConfigured = is_string($CONFIG['access_pin']) && strlen($CONFIG['access_pin']) >= 12;
-$pinRequired = true;
 $isAuthenticated = $pinConfigured && (!empty($_SESSION['downloader_auth']) && $_SESSION['downloader_auth'] === true);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'login') {
@@ -385,7 +386,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'login
         $_SESSION['login_attempts'] = 0;
         $_SESSION['login_blocked_until'] = $now + 900;
     }
-    sendJson(['success' => false, 'message' => $pinConfigured ? $t['login_error'] : 'Set a PIN of at least 12 characters in downloader.php before use.'], 401);
+    sendJson(['success' => false, 'message' => $pinConfigured ? $t['login_error'] : $t['pin_setup_required']], 401);
 }
 
 // =========================================================================
@@ -1136,7 +1137,7 @@ $existingFiles = ($isAuthenticated && $CONFIG['enable_file_manager'])
 
 <div class="container">
     <?php if (!$pinConfigured): ?>
-        <div class="security-banner"><?= $t['security_warn'] ?> The PIN must contain at least 12 characters; the panel remains locked until configured.</div>
+        <div class="security-banner"><?= $t['security_warn'] ?></div>
     <?php endif; ?>
 
     <div class="card">
